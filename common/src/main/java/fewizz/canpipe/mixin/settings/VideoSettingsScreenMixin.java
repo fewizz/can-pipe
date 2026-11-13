@@ -81,8 +81,8 @@ public abstract class VideoSettingsScreenMixin extends OptionsSubScreen implemen
 
         this.canpipe_pipelineSwitchButton.setWidth(switchButtonWidth);
         this.canpipe_pipelineSwitchButton.setValue(Optional.ofNullable(rawPipeline));
-        this.canpipe_pipelineSettingsButton.visible = showPipelineSettingsButton;
-        this.canpipe_pipelineWarningSign.visible = showWarningSign;
+        this.canpipe_pipelineSettingsButton.setVisible(showPipelineSettingsButton);
+        this.canpipe_pipelineWarningSign.setVisible(showWarningSign);
 
         @SuppressWarnings("unchecked") var textureFilteringButton = (CycleButton<TextureFilteringMethod>) this.list.findOption(this.options.textureFiltering());
 
@@ -236,17 +236,17 @@ public abstract class VideoSettingsScreenMixin extends OptionsSubScreen implemen
             }
 
             @Override
-            public void extractContent(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+            public void extractContent(final GuiGraphicsExtractor graphics, boolean hovered) {
                 final int left = VideoSettingsScreenMixin.this.width / 2 - 155;
 
                 VideoSettingsScreenMixin.this.canpipe_pipelineSwitchButton.setPosition(left, this.getContentY());
-                VideoSettingsScreenMixin.this.canpipe_pipelineSwitchButton.extractRenderState(graphics, mouseX, mouseY, a);
+                VideoSettingsScreenMixin.this.canpipe_pipelineSwitchButton.extractRenderState(graphics);
 
                 VideoSettingsScreenMixin.this.canpipe_pipelineWarningSign.setPosition(left - 25, this.getContentY());
-                VideoSettingsScreenMixin.this.canpipe_pipelineWarningSign.extractRenderState(graphics, mouseX, mouseY, a);
+                VideoSettingsScreenMixin.this.canpipe_pipelineWarningSign.extractRenderState(graphics);
 
                 VideoSettingsScreenMixin.this.canpipe_pipelineSettingsButton.setPosition(left + VideoSettingsScreenMixin.this.canpipe_pipelineSettingsButtonXOffset, this.getContentY());
-                VideoSettingsScreenMixin.this.canpipe_pipelineSettingsButton.extractRenderState(graphics, mouseX, mouseY, a);
+                VideoSettingsScreenMixin.this.canpipe_pipelineSettingsButton.extractRenderState(graphics);
             }
 
         });

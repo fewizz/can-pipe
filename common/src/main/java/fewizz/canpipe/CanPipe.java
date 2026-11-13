@@ -9,16 +9,17 @@ import java.nio.file.attribute.BasicFileAttributes;
 
 import org.jspecify.annotations.NonNull;
 import org.lwjgl.sdl.SDLScancode;
+import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.device.GpuDevice;
@@ -26,7 +27,6 @@ import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
 
 import fewizz.canpipe.compat.hdrmod.HDRModCompat;
 import fewizz.canpipe.pipeline.Pipelines;
@@ -84,9 +84,11 @@ public class CanPipe {
         };
 
         CanPipe.whitePixelTexture = device.createTexture("can-pipe white", GpuTexture.USAGE_TEXTURE_BINDING | GpuTexture.USAGE_COPY_DST, GpuFormat.RGBA8_UNORM, 1, 1, 1, 1);
-        NativeImage whitePixel = new NativeImage(1, 1, false);
-        whitePixel.setPixel(0, 0, 0xFFFFFFFF);
-        device.createCommandEncoder().writeToTexture(whitePixelTexture, whitePixel);
+
+        try (var stack = MemoryStack.stackPush()) {
+            var data = stack.ints(0xFFFFFFFF);
+            device.createCommandEncoder().writeToTexture(whitePixelTexture, MemoryUtil.memByteBuffer(data), 0, 0, 0, 0, 1, 1);
+        }
         CanPipe.whitePixelTextureView = device.createTextureView(whitePixelTexture);
 
         HDRModCompat.init();

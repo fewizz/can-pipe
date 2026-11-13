@@ -5,12 +5,16 @@ import java.util.function.Supplier;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 
 import fewizz.canpipe.renderpearl.GpuDeviceExtended;
-import net.minecraft.client.renderer.texture.AbstractTexture;
 
 
-public class Texture extends AbstractTexture {
+public class Texture implements AutoCloseable {
+    private final GpuSampler sampler;
+    private GpuTexture texture;
+    private GpuTextureView textureView;
+
     private final Supplier<GpuTexture> gpuTextureSupplier;
     private final boolean recreateOnResize;
     private final boolean closeSampler;
@@ -28,8 +32,11 @@ public class Texture extends AbstractTexture {
 
     @Override
     public void close() {
-        super.close();
         if (closeSampler) { this.sampler.close(); }
+    }
+
+    public GpuSampler getSampler() {
+        return this.sampler;
     }
 
     void onWindowSizeChanged() {

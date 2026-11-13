@@ -5,8 +5,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 
 import com.llamalad7.mixinextras.sugar.Local;
+import com.mojang.blaze3d.pipeline.GlslCompiler;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
-import com.mojang.renderpearl.frontend.shaders.GlslCompiler;
 
 import net.minecraft.client.renderer.ShaderDefines;
 

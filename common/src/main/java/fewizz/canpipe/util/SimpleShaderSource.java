@@ -3,7 +3,7 @@ package fewizz.canpipe.util;
 import org.apache.commons.lang3.NotImplementedException;
 import org.jspecify.annotations.Nullable;
 
-import com.mojang.renderpearl.api.pipeline.ShaderSource;
+import com.mojang.blaze3d.pipeline.ShaderSource;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 
 import net.minecraft.resources.Identifier;

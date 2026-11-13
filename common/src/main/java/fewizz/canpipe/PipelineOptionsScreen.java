@@ -17,12 +17,13 @@ import com.google.common.collect.ImmutableList;
 
 import fewizz.canpipe.mixininterface.VideoSettingsScreenExtended;
 import fewizz.canpipe.pipeline.OptionGroup;
-import fewizz.canpipe.pipeline.RawPipeline;
 import fewizz.canpipe.pipeline.Pipelines;
+import fewizz.canpipe.pipeline.RawPipeline;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ComponentPath;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.components.AbstractCycleButton;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
@@ -37,9 +38,7 @@ import net.minecraft.client.gui.navigation.FocusNavigationEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.OptionsSubScreen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 
 public class PipelineOptionsScreen extends OptionsSubScreen {
 
@@ -77,9 +76,9 @@ public class PipelineOptionsScreen extends OptionsSubScreen {
     }
 
     @Override
-    public void extractBackground(final @NonNull GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
+    public void extractBackground(final GuiGraphicsExtractor graphics) {
         if (this.minecraft.level == null) {
-            super.extractBackground(graphics, mouseX, mouseY, a);
+            super.extractBackground(graphics);
         }
     }
 
@@ -126,7 +125,8 @@ public class PipelineOptionsScreen extends OptionsSubScreen {
         @Override
         protected void extractListBackground(final @NonNull GuiGraphicsExtractor graphics) {}
 
-        @Override
+        // TODO
+        /*@Override
         protected void extractScrollbar(final @NonNull GuiGraphicsExtractor graphics, final int mouseX, final int mouseY) {
             if (this.scrollable()) {
                 graphics.blitSprite(
@@ -138,7 +138,7 @@ public class PipelineOptionsScreen extends OptionsSubScreen {
                     this.scrollerHeight()
                 );
             }
-        }
+        }*/
 
         abstract static class Entry extends ContainerObjectSelectionList.Entry<Entry> {}
 
@@ -152,10 +152,7 @@ public class PipelineOptionsScreen extends OptionsSubScreen {
             }
 
             @Override
-            public void extractContent(
-                final GuiGraphicsExtractor graphics,
-                int mouseX, int mouseY, boolean hovered, float a
-            ) {
+            public void extractContent(final GuiGraphicsExtractor graphics, boolean hovered) {
                 graphics.text(
                     minecraft.font,
                     this.name,
@@ -197,21 +194,21 @@ public class PipelineOptionsScreen extends OptionsSubScreen {
                 Consumer<Object> applyValue
             ) {
                 this.nameWidget = new StringWidget(Component.translatable(e.nameKey), minecraft.font);
-                this.resetButton = new Button.Builder(Component.literal("←"), resetButton -> {
+                this.resetButton = Button.builder(Component.literal("←"), resetButton -> {
                     this.handlingReset = true;
                     this.onReset.run();
                     this.handlingReset = false;
-                    resetButton.visible = false;
+                    resetButton.setVisible(false);
                 })
                     .tooltip(Tooltip.create(Component.translatable("canpipe.button.reset")))
                     .size(20-4, BUTTON_HEIGHT-2)
                     .build();
 
-                this.resetButton.visible = appliedValue != null;
+                this.resetButton.setVisible(appliedValue != null);
 
                 Consumer<Object> enableResetAndApplyValue = (Object value) -> {
                     boolean equalsToDefault = Objects.equals(value, e.defaultValue);
-                    this.resetButton.visible = !equalsToDefault;
+                    this.resetButton.setVisible(!equalsToDefault);
                     applyValue.accept((!this.handlingReset && !equalsToDefault) ? value : null);
                 };
 
@@ -324,7 +321,7 @@ public class PipelineOptionsScreen extends OptionsSubScreen {
                             0, 0,
                             BUTTON_WIDTH, BUTTON_HEIGHT,
                             Component.empty(),  // no name needed
-                            (CycleButton<String> button, String choice) -> {
+                            (AbstractCycleButton<String> button, String choice) -> {
                                 enableResetAndApplyValue.accept(choice);
                             }
                         );
@@ -348,27 +345,24 @@ public class PipelineOptionsScreen extends OptionsSubScreen {
             }
 
             @Override
-            public void extractContent(
-                final @NonNull GuiGraphicsExtractor graphics,
-                int mouseX, int mouseY, boolean hovered, float a
-            ) {
+            public void extractContent(final GuiGraphicsExtractor graphics, boolean hovereds) {
                 this.nameWidget.setPosition(
                     PipelineOptionsList.this.width / 2 - this.nameWidget.getWidth() - 5 + RIGHT_SHIFT,
                     this.getY() + (this.getHeight() - minecraft.font.lineHeight) / 2
                 );
-                this.nameWidget.extractRenderState(graphics, mouseX, mouseY, a);
+                this.nameWidget.extractRenderState(graphics);
 
                 this.valueWidget.setPosition(
                     PipelineOptionsList.this.width / 2 + 5 + RIGHT_SHIFT,
                     this.getY() + (this.getHeight() - this.valueWidget.getHeight()) / 2
                 );
-                this.valueWidget.extractRenderState(graphics, mouseX, mouseY, a);
+                this.valueWidget.extractRenderState(graphics);
 
                 this.resetButton.setPosition(
                     PipelineOptionsList.this.width / 2 + 5 + RIGHT_SHIFT + BUTTON_WIDTH + 5,
                     this.getY() + (this.getHeight() - this.valueWidget.getHeight()) / 2 + 1
                 );
-                this.resetButton.extractRenderState(graphics, mouseX, mouseY, a);
+                this.resetButton.extractRenderState(graphics);
             }
 
             @Override

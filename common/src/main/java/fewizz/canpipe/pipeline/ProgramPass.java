@@ -3,7 +3,9 @@ package fewizz.canpipe.pipeline;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 
+import org.apache.commons.lang3.tuple.Pair;
 import org.joml.Vector2i;
 import org.lwjgl.system.MemoryStack;
 
@@ -14,8 +16,12 @@ import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout.UniformDescription;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuSampler;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 import com.mojang.renderpearl.frontend.FrontendRenderPipeline;
 
@@ -26,7 +32,6 @@ import fewizz.canpipe.UniformBufferStruct.IVec2Uniform;
 import fewizz.canpipe.UniformBufferStruct.IntUniform;
 import fewizz.canpipe.UniformBufferStruct.Mat4Uniform;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.Identifier;
 
 public class ProgramPass extends Pass {
@@ -35,7 +40,7 @@ public class ProgramPass extends Pass {
     private final FrontendRenderPipeline compiledRenderPipeline;
     // Textures (specified in "samplers": ["X", "Y"]) may not exist,
     // and that's ok if program doesn't actually use them
-    private final List<AbstractTexture> textures;
+    private final List<Supplier<Pair<GpuTextureView, GpuSampler>>> textures;
     private final Vector2i extent;
 
     private final UniformBufferStruct pass = new UniformBufferStruct();
@@ -45,10 +50,12 @@ public class ProgramPass extends Pass {
     private final Mat4Uniform frxFrameProjectionMatrix = pass.add(new Mat4Uniform());
     private final GpuBuffer passUbo;
 
+    private final RenderPassLayout renderPassLayout;
+
     public ProgramPass(
         Identifier id, Framebuffer framebuffer,
         CompiledRenderPipeline compiledRenderPipeline,
-        List<Optional<AbstractTexture>> samplerTextures,
+        List<Optional<Supplier<Pair<GpuTextureView, GpuSampler>>>> samplerTextures,
         Vector2i extent, int lod, int layer
     ) {
         super(id);
@@ -70,10 +77,14 @@ public class ProgramPass extends Pass {
             String sampler = samplers.get(i).name();
             var samplerTexture = samplerTextures.get(i).orElseGet(() -> {
                 CanPipe.LOGGER.warn("Couldn't find texture for sampler \""+sampler +"\", using \"white\" texture instead");
-                return new AbstractTexture() {{
+                /*return new AbstractTexture() {{
                     this.texture = CanPipe.getWhitePixelTexture();
                     this.textureView = CanPipe.getWhitePixelTextureView();
-                }};
+                }};*/
+                return () -> Pair.of(
+                    CanPipe.getWhitePixelTextureView(),
+                    RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST)
+                );
             });
             this.textures.add(samplerTexture);
         }
@@ -90,6 +101,13 @@ public class ProgramPass extends Pass {
         this.frxLodUniform.set(lod);
         this.frxLayerUniform.set(layer);
         this.frxSizeUniform.set(-1);
+
+        var renderPassLayoutBuilder = renderPassLayout.builder("XXX");
+
+        List<RenderPassLayout.Builder.Attachment> attachments = new ArrayList<>();
+        for ()
+
+        var subpassBuilder = renderPassLayoutBuilder.withSubpass("YYY");
     }
 
     @Override
