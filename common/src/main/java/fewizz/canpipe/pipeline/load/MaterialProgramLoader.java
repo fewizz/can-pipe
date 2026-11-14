@@ -13,16 +13,16 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.api.pipeline.UniformType;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormatElement;
 import com.mojang.renderpearl.backend.api.BackendRenderPipeline;
 
 import fewizz.canpipe.CanPipe;
@@ -39,8 +39,8 @@ import fewizz.canpipe.util.SimpleShaderSource;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
 import net.minecraft.client.renderer.BindGroupLayouts;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 
@@ -187,7 +187,9 @@ public class MaterialProgramLoader {
 
         Collection<Material> materials;
 
-        if (Set.of(RenderPipelines.SOLID_BLOCK, RenderPipelines.SOLID_TERRAIN, RenderPipelines.SOLID_TERRAIN_MULTIDRAW).contains(originalRenderPipeline)) {
+        // TODO
+        materials = null;
+        /*if (Set.of(RenderPipelines.SOLID_BLOCK, RenderPipelines.SOLID_TERRAIN, RenderPipelines.SOLID_TERRAIN_MULTIDRAW).contains(originalRenderPipeline)) {
             materials = MaterialMaps.getMaterialsUsedByChunkSectionLayer(ChunkSectionLayer.SOLID);
         }
         else if (Set.of(RenderPipelines.CUTOUT_BLOCK, RenderPipelines.CUTOUT_TERRAIN, RenderPipelines.CUTOUT_TERRAIN_MULTIDRAW).contains(originalRenderPipeline)) {
@@ -204,7 +206,7 @@ public class MaterialProgramLoader {
         }
         else {
             materials = Collections.emptyList();
-        }
+        }*/
 
         Function<String, String> postprocess = (String src) -> {
             // These three ideally shouldn't be in a material shader, but it's still possible
@@ -243,13 +245,6 @@ public class MaterialProgramLoader {
             renderPipelineBuilder.withShaderDefine("CANPIPE_CLIP_DEPTH_RANGE_PATCH");
         }
 
-        RenderPipeline exampleRenderPipeline = renderPipelineBuilder.build();
-
-        var pipelineBuilder = ((FrontendGpuDeviceAccessor) RenderSystem.getDevice()).canpipe_getPipelineBuilder();
-
-        ReferenceArrayList<BackendRenderPipeline.CreateInfo.Shader> shaderCreateInfos = new ReferenceArrayList<>();
-        Object2IntOpenHashMap<String> uniformBindings = new Object2IntOpenHashMap<>();
-
         String vertexSrcProcessed = Shaders.process(
             location, vertexSrc, ShaderType.VERTEX, settings.glslVersion(), options, appliedOptions,
             getShaderSource, Optional.ofNullable(shadows != null ? shadows.shadowMapSize() : null), postprocess, settings.awareOfDepthRangeChanges()
@@ -262,20 +257,26 @@ public class MaterialProgramLoader {
 
         var shaderSource = new SimpleShaderSource(vertexShaderLocation, vertexSrcProcessed, fragmentShaderLocation, fragmentSrcProcessed);
 
+
+        RenderPipeline exampleRenderPipeline = renderPipelineBuilder.build();
+
+        var pipelineBuilder = RenderSystem.getPipelineBuilder();
+
+        // ReferenceArrayList<BackendRenderPipeline.CreateInfo.Shader> shaderCreateInfos = new ReferenceArrayList<>();
+        // Object2IntOpenHashMap<String> uniformBindings = new Object2IntOpenHashMap<>();
+
         return CompletableFuture.supplyAsync(
             () -> {
                 var renderPipelineCreateInfo = ((PipelineBuilderExtended) pipelineBuilder).canpipe_generateBackendCreateInfo(
-                    exampleRenderPipeline,
+                    exampleRenderPipeline, null,
                     shaderSource,
-                    shaderCreateInfos,
-                    uniformBindings,
                     true,  // compute locations
                     CanPipe::onSpvCompilationError
                 );
                 if (renderPipelineCreateInfo == null) {
                     throw new RuntimeException("Couldn't compile material program \""+location+"\"");
                 }
-                return new MaterialProgramProvider(location, renderPipelineBuilder, originalRenderPipeline, renderPipelineCreateInfo, shaderCreateInfos, uniformBindings);
+                return new MaterialProgramProvider(location, renderPipelineBuilder, originalRenderPipeline, renderPipelineCreateInfo);
             },
             Util.backgroundExecutor()
         );
@@ -567,7 +568,8 @@ public class MaterialProgramLoader {
         var alphaCutoutValueStr = originalRenderPipeline.getShaderDefines().values().get("ALPHA_CUTOUT");
         var alphaCutoutValue = alphaCutoutValueStr != null ? Float.parseFloat(alphaCutoutValueStr) : null;
 
-        if (
+        // TODO
+        /*if (
             originalRenderPipeline == RenderPipelines.TRANSLUCENT_BLOCK ||
             originalRenderPipeline == RenderPipelines.TRANSLUCENT_TERRAIN ||
             originalRenderPipeline == RenderPipelines.TRANSLUCENT_TERRAIN_MULTIDRAW
@@ -616,7 +618,7 @@ public class MaterialProgramLoader {
             originalRenderPipeline == RenderPipelines.CUTOUT_TERRAIN_MULTIDRAW
         ) {
             alphaCutout = 0.5F;
-        }
+        }*/
 
         var fragmentSrcBuilder = new StringBuilder();
 

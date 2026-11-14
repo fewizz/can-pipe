@@ -27,7 +27,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.renderer.StagedVertexBuffer;
 import net.minecraft.client.renderer.feature.QuadParticleFeatureRenderer;
-import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.texture.TextureHandle;
 
 @Mixin(QuadParticleFeatureRenderer.class)
 public class QuadParticleFeatureRendererMixin {
@@ -56,16 +56,14 @@ public class QuadParticleFeatureRendererMixin {
     )
     private static CompiledRenderPipeline replaceRenderPipeline(
         RenderPipeline pipeline,
-        Operation<CompiledRenderPipeline> operation
+        Operation<CompiledRenderPipeline> operation,
+        @Local Entry<SingleQuadParticle.Layer, StagedVertexBuffer.Draw> entry
     ) {
         Pipeline p = Pipelines.getCurrent();
-        if (p != null && (
-            pipeline == RenderPipelines.OPAQUE_PARTICLE ||
-            pipeline == RenderPipelines.TRANSLUCENT_PARTICLE
-        )) {
+        if (p != null) {
             MaterialProgramProvider provider = p.getMaterialProgramProvider(pipeline);
             if (provider != null) {
-                Framebuffer fb = p.shadowFramebufferOr(pipeline == RenderPipelines.OPAQUE_PARTICLE ? p.targets.solid() : p.targets.translucentParticles());
+                Framebuffer fb = p.shadowFramebufferOr(entry.getKey().translucent() ? p.targets.translucentParticles() : p.targets.solid());
                 return provider.getOrCreateCompiledRenderPipeline(fb.getFormats());
             }
         }
@@ -85,15 +83,14 @@ public class QuadParticleFeatureRendererMixin {
     )
     private static void bindSpritesExtentsBeforeRender(
         CallbackInfo ci,
-        @Local AbstractTexture texture,
+        @Local TextureHandle texture,
         @Local RenderPass renderPass,
         @Local Entry<SingleQuadParticle.Layer, StagedVertexBuffer.Draw> entry
     ) {
         Pipeline p = Pipelines.getCurrent();
         if (p != null) {
-            RenderPipeline renderPipeline = entry.getKey().pipeline();
-            Pipeline.bindSpritesExtentsSampler(renderPass, texture.getTextureView());
-            p.bindUniforms(renderPass, renderPipeline == RenderPipelines.OPAQUE_PARTICLE ? p.targets.solid() : p.targets.translucentParticles(), true);
+            Pipeline.bindSpritesExtentsSampler(renderPass, texture.textureView());
+            p.bindUniforms(renderPass, entry.getKey().translucent() ? p.targets.translucentParticles() : p.targets.solid(), true);
         }
     }
 

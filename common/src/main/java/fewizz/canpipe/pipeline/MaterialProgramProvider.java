@@ -12,20 +12,12 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
-import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
-import com.mojang.renderpearl.backend.api.BackendRenderPipeline;
-import com.mojang.renderpearl.frontend.FrontendRenderPipeline;
 
 import fewizz.canpipe.CanPipe;
 import fewizz.canpipe.mixin.RenderPipelineBuilderAccessor;
 import fewizz.canpipe.renderpearl.RenderPipelineBuilderExtended;
-import fewizz.canpipe.renderpearl.mixin.FrontendGpuDeviceAccessor;
-import it.unimi.dsi.fastutil.objects.Object2IntMaps;
-import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
-import it.unimi.dsi.fastutil.objects.ReferenceLists;
 import net.minecraft.resources.Identifier;
 
 public class MaterialProgramProvider implements Closeable {
@@ -35,21 +27,17 @@ public class MaterialProgramProvider implements Closeable {
     private final RenderPipeline originalRenderPipeline;
     private final Map<Pair<List<GpuFormat>, GpuFormat>, CompiledRenderPipeline> renderPipelinesPerFormat = new HashMap<>();
 
-    private final BackendRenderPipeline.CreateInfo createInfo;
-    private final ReferenceArrayList<BackendRenderPipeline.CreateInfo.Shader> shaderCreateInfos;
-    private final Object2IntOpenHashMap<String> uniformBindings;
+    private final CompiledRenderPipeline.CreateInfo createInfo;
 
     public MaterialProgramProvider(
         Identifier id, RenderPipeline.Builder pipelineBuilder, RenderPipeline originalRenderPipeline,
-        BackendRenderPipeline.CreateInfo createInfo, ReferenceArrayList<BackendRenderPipeline.CreateInfo.Shader> shaderCreateInfos, Object2IntOpenHashMap<String> uniformBindings
+        CompiledRenderPipeline.CreateInfo createInfo
     ) {
         this.id = id;
         this.pipelineBuilder = pipelineBuilder;
         this.originalRenderPipeline = originalRenderPipeline;
 
         this.createInfo = createInfo;
-        this.shaderCreateInfos = shaderCreateInfos;
-        this.uniformBindings = uniformBindings;
     }
 
     public CompiledRenderPipeline getOrCreateCompiledRenderPipeline(Pair<List<GpuFormat>, GpuFormat> formats) {
@@ -66,7 +54,7 @@ public class MaterialProgramProvider implements Closeable {
                     boolean blend = CanPipe.textureFormatSupportsBlend(format);
                     pipelineBuilder.withColorTargetState(
                         i,
-                        new ColorTargetState(blend ? originalBlendFunction : Optional.empty(), format, ColorTargetState.WRITE_ALL)
+                        new ColorTargetState(blend ? originalBlendFunction : Optional.empty(), ColorTargetState.WRITE_ALL)
                     );
                 }
                 else {
@@ -76,10 +64,8 @@ public class MaterialProgramProvider implements Closeable {
 
             RenderPipeline renderPipeline = pipelineBuilder.build();
 
-            var deviceBackend = ((FrontendGpuDeviceAccessor) RenderSystem.getDevice()).canpipe_getBackend();
-
             // Sorry for stutters here
-            var pending = deviceBackend.compilePipeline(new BackendRenderPipeline.CreateInfo(
+            var pending = RenderSystem.getDevice().compilePipeline(new CompiledRenderPipeline.CreateInfo(
                 this.createInfo.name(),
                 this.createInfo.shaders(),
                 this.createInfo.vertexBuffers(),
@@ -90,21 +76,11 @@ public class MaterialProgramProvider implements Closeable {
                 this.createInfo.polygonMode(),
                 this.createInfo.cull(),
                 renderPipeline.getColorTargetStates(),
-                this.createInfo.primitiveTopology()
+                this.createInfo.primitiveTopology(),
+                null  // TODO subpass
             ));
 
-            var backendPipeline = pending.finishCompile();  // and here
-
-            return new FrontendRenderPipeline(
-                renderPipeline.getLocation().toString(),
-                backendPipeline,
-                ReferenceLists.unmodifiable(new ReferenceArrayList<>(renderPipeline.getVertexFormatBindings())),
-                Object2IntMaps.unmodifiable(uniformBindings),
-                BindGroupLayout.flattenUniforms(renderPipeline.getBindGroupLayouts()),
-                ReferenceLists.unmodifiable(new ReferenceArrayList<>(renderPipeline.getColorTargetStates())),
-                renderPipeline.wantsDepthTexture(),
-                renderPipeline.pushConstantSize()
-            );
+            return pending.finishCompile();  // and here
         });
     }
 
@@ -118,7 +94,6 @@ public class MaterialProgramProvider implements Closeable {
 
     @Override
     public void close() {
-        this.shaderCreateInfos.forEach(shaderModule -> shaderModule.module().close());
         this.renderPipelinesPerFormat.values().forEach(CompiledRenderPipeline::close);
     }
 

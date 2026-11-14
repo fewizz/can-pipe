@@ -121,7 +121,7 @@ public class Pipeline implements AutoCloseable {
     public final @Nullable Shadows shadows;
 
     private final Map<RenderPipeline, MaterialProgramProvider> materialProgramProviders;
-    private final Map<String, ? extends AbstractTexture> materialProgramSamplerTextures;
+    private final Map<String, Texture> materialProgramSamplerTextures;
 
     private final Map<Pair<String, Pair<List<GpuFormat>, GpuFormat>>, CompiledRenderPipeline> programs;
     private final Map<String, Texture> textures;
@@ -141,7 +141,7 @@ public class Pipeline implements AutoCloseable {
         Map<String, Texture> textures,
         Map<String, Framebuffer> framebuffers,
         Map<RenderPipeline, MaterialProgramProvider> materialProgramProviders,
-        Map<String, AbstractTexture> materialProgramSamplerTextures,
+        Map<String, Texture> materialProgramSamplerTextures,
         Map<Pair<String, Pair<List<GpuFormat>, GpuFormat>>, CompiledRenderPipeline> programs
     ) {
         this.location = location;
@@ -246,7 +246,7 @@ public class Pipeline implements AutoCloseable {
 
         if (sampler0 != null) {
             mc.getAtlasManager().forEach((loc, possibleAtlas) -> {
-                if (atlas.get() == null && possibleAtlas.getTexture() == sampler0.texture()) {
+                if (atlas.get() == null && possibleAtlas.getTexture().texture() == sampler0.texture()) {
                     atlas.setValue(possibleAtlas);
                 }
             });
@@ -295,7 +295,7 @@ public class Pipeline implements AutoCloseable {
         }
 
         for (var e : this.materialProgramSamplerTextures.entrySet()) {
-            AbstractTexture texture = e.getValue();
+            Texture texture = e.getValue();
             renderPass.setUniform(e.getKey(), texture.getTextureView(), texture.getSampler());
         }
     }
@@ -323,10 +323,12 @@ public class Pipeline implements AutoCloseable {
         return cascade >= 0 ? this.shadows.framebuffers.get(cascade) : or;
     }
 
-    public CompiledRenderPipeline onRenderPassSetPipeline(RenderPipeline pipeline, List<RenderPassDescriptor.Attachment<Optional<Vector4fc>>> colorAttachments) {
+    public CompiledRenderPipeline onRenderPassSetPipeline(RenderPipeline pipeline, List<GpuTextureView> colorAttachments) {
         // if (!pipeline.getLocation().getNamespace().equals("minecraft")) { return null; }
 
-        boolean patchDepth = !this.settings.awareOfDepthRangeChanges;
+        return null;  // TODO
+
+        /*boolean patchDepth = !this.settings.awareOfDepthRangeChanges;
         boolean patchAttachment = (
             colorAttachments.size() != pipeline.getColorTargetStates().size() ||
             (!colorAttachments.isEmpty() && colorAttachments.getFirst().textureView().texture().getFormat() != GpuFormat.RGBA8_UNORM)
@@ -349,7 +351,6 @@ public class Pipeline implements AutoCloseable {
                     );
                     colorTargets.add(new ColorTargetState(
                         blend ? colorTargetState.blendFunction() : Optional.empty(),
-                        format,
                         colorTargetState.writeMask()
                     ));
                 }
@@ -385,8 +386,7 @@ public class Pipeline implements AutoCloseable {
                 pipeline.isCull(),
                 pipeline.getVertexFormatBindings().toArray(new VertexFormat[0]),
                 pipeline.getPrimitiveTopology(),
-                pipeline.pushConstantSize(),
-                pipeline.getSortKey()
+                pipeline.pushConstantSize()
             ) {};
 
             for (Entry<Identifier, Resource> entry : mc.getResourceManager().listResources("shaders", p -> true).entrySet()) {
@@ -433,7 +433,7 @@ public class Pipeline implements AutoCloseable {
                 },
                 Runnable::run  // TODO?
             ).join().finishCompile();
-        });
+        });*/
     }
 
 }

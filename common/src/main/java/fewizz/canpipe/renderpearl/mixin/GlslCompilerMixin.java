@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
-import com.mojang.renderpearl.frontend.shaders.GlslCompiler;
+import com.mojang.blaze3d.pipeline.GlslCompiler;
 
 import fewizz.canpipe.renderpearl.GlslCompilerExtended;
 import net.minecraft.resources.Identifier;

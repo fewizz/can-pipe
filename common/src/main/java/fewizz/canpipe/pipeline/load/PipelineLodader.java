@@ -20,10 +20,10 @@ import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.joml.Vector4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 
@@ -41,14 +41,14 @@ import fewizz.canpipe.renderpearl.GpuTextureViewExtended;
 import fewizz.canpipe.util.JanksonUtils;
 import fewizz.canpipe.util.MoonPhasesTexture;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 public class PipelineLodader {
 
     private static final RenderPipeline[] RENDER_PIPELINES_TO_REPLACE = new RenderPipeline[] {
-        RenderPipelines.SOLID_BLOCK, RenderPipelines.SOLID_TERRAIN, RenderPipelines.SOLID_TERRAIN_MULTIDRAW,
+        // TODO
+        /*RenderPipelines.SOLID_BLOCK, RenderPipelines.SOLID_TERRAIN, RenderPipelines.SOLID_TERRAIN_MULTIDRAW,
         RenderPipelines.CUTOUT_BLOCK, RenderPipelines.CUTOUT_TERRAIN, RenderPipelines.CUTOUT_TERRAIN_MULTIDRAW,
         RenderPipelines.TRANSLUCENT_BLOCK, RenderPipelines.TRANSLUCENT_TERRAIN, RenderPipelines.TRANSLUCENT_TERRAIN_MULTIDRAW,
         RenderPipelines.BEACON_BEAM_OPAQUE,
@@ -83,7 +83,7 @@ public class PipelineLodader {
         RenderPipelines.TRANSLUCENT_PARTICLE,
 
         RenderPipelines.TEXT,
-        RenderPipelines.TEXT_POLYGON_OFFSET
+        RenderPipelines.TEXT_POLYGON_OFFSET*/
     };
 
 
@@ -105,7 +105,7 @@ public class PipelineLodader {
         Map<String, Texture> textures = new HashMap<>();
         Map<String, Framebuffer> framebuffers = new HashMap<>();
         Map<RenderPipeline, MaterialProgramProvider> materialProgramProviders = new HashMap<>();
-        Map<String, AbstractTexture> materialProgramSamplerTextures = new HashMap<>();
+        Map<String, Texture> materialProgramSamplerTextures = new HashMap<>();
         Map<Pair<String, Pair<List<GpuFormat>, GpuFormat>>, CompiledRenderPipeline> programs = new HashMap<>();
 
         Pipeline.Passes passes = new Pipeline.Passes(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
@@ -142,8 +142,8 @@ public class PipelineLodader {
             return result.get();
         };
 
-        Function<String, Optional<AbstractTexture>> getOrLoadPipelineOrResourcepackTexture = (String name) -> {
-            AbstractTexture texture = null;
+        Function<String, Optional<Texture>> getOrLoadPipelineOrResourcepackTexture = (String name) -> {
+            Texture texture = null;
             if (name.contains(":")) {
                 var id = CanPipe.upgradedIdentifier(Identifier.parse(name));
 
@@ -152,7 +152,8 @@ public class PipelineLodader {
                 }
                 if (texture == null) {
                     Minecraft mc = Minecraft.getInstance();
-                    texture = mc.getTextureManager().getTexture(id);
+                    var mcTexture = mc.getTextureManager().getTexture(id);
+                    texture = new Texture(id.toString(), mcTexture.sampler(), false, false, () -> mcTexture.textureView().texture());
                 }
             }
             else {
@@ -358,8 +359,8 @@ public class PipelineLodader {
         Map<OptionGroup.Element<?>, Object> appliedOptions,
         Function<Identifier, Optional<String>> getShaderSource,
         Function<String, Framebuffer> getOrLoadFramebuffer,
-        Function<String, Optional<AbstractTexture>> getOrLoadPipelineOrResourcepackTexture,
-        Map<String, AbstractTexture> materialProgramSamplerTextures,
+        Function<String, Optional<Texture>> getOrLoadPipelineOrResourcepackTexture,
+        Map<String, Texture> materialProgramSamplerTextures,
         Map<RenderPipeline, MaterialProgramProvider> materialProgramProviders,
         Pipeline.Settings settings,
         Pipeline.Shadows shadows,
@@ -404,7 +405,7 @@ public class PipelineLodader {
         }
         if (shadows != null) {
             String shadowMapTextureName = shadows.framebuffers().get(0).getDepthTexture().getLabel();
-            Optional<AbstractTexture> shadowMapTexture = getOrLoadPipelineOrResourcepackTexture.apply(shadowMapTextureName);
+            Optional<Texture> shadowMapTexture = getOrLoadPipelineOrResourcepackTexture.apply(shadowMapTextureName);
             if (shadowMapTexture.isEmpty()) {
                 throw new RuntimeException("Couldn't find material program shadowmap image \""+shadowMapTextureName+"\"");
             }
@@ -497,7 +498,7 @@ public class PipelineLodader {
         JsonObject pipelineJson,
         Map<OptionGroup.Element<?>, Object> appliedOptions,
         Function<String, Optional<Framebuffer>> getOrLoadOptionalFramebuffer,
-        Function<String, Optional<AbstractTexture>> getOrLoadPipelineOrResourcepackTexture,
+        Function<String, Optional<Texture>> getOrLoadPipelineOrResourcepackTexture,
         BiFunction<String, Framebuffer, CompletableFuture<CompiledRenderPipeline>> getOrLoadProgram,
         Pipeline.Passes passes,
         Executor localExecutor

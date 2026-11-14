@@ -19,7 +19,6 @@ import com.mojang.renderpearl.backend.opengl.GlCommandEncoder;
 import com.mojang.renderpearl.backend.opengl.GlDevice;
 import com.mojang.renderpearl.backend.opengl.GlRenderPass;
 import com.mojang.renderpearl.backend.opengl.GlRenderPipeline;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import com.mojang.renderpearl.backend.opengl.GlTexture;
 import com.mojang.renderpearl.backend.opengl.Uniform;
 
@@ -104,16 +103,16 @@ public abstract class GlCommandEncoderMixin implements CommandEncoderBackendExte
 
     @Override
     public void canpipe_blitImage(GpuTexture srcTexture, GpuTexture dstTexture) {
-        GlStateManager._glBindFramebuffer(GL33C.GL_READ_FRAMEBUFFER, this.readFbo);
-        GlStateManager._glBindFramebuffer(GL33C.GL_DRAW_FRAMEBUFFER, this.drawFbo);
+        this.device.stateManager()._glBindFramebuffer(GL33C.GL_READ_FRAMEBUFFER, this.readFbo);
+        this.device.stateManager()._glBindFramebuffer(GL33C.GL_DRAW_FRAMEBUFFER, this.drawFbo);
 
-        GlStateManager._glFramebufferTexture2D(GL33C.GL_READ_FRAMEBUFFER, GL33C.GL_COLOR_ATTACHMENT0, GL33C.GL_TEXTURE_2D, ((GlTexture) srcTexture).glId(), 0);
-        GlStateManager._glFramebufferTexture2D(GL33C.GL_DRAW_FRAMEBUFFER, GL33C.GL_COLOR_ATTACHMENT0, GL33C.GL_TEXTURE_2D, ((GlTexture) dstTexture).glId(), 0);
+        GL33C.glFramebufferTexture2D(GL33C.GL_READ_FRAMEBUFFER, GL33C.GL_COLOR_ATTACHMENT0, GL33C.GL_TEXTURE_2D, ((GlTexture) srcTexture).glId(), 0);
+        GL33C.glFramebufferTexture2D(GL33C.GL_DRAW_FRAMEBUFFER, GL33C.GL_COLOR_ATTACHMENT0, GL33C.GL_TEXTURE_2D, ((GlTexture) dstTexture).glId(), 0);
 
         GL33C.glBlitFramebuffer(0, 0, srcTexture.getWidth(0), srcTexture.getHeight(0), 0, 0, dstTexture.getWidth(0), dstTexture.getHeight(0), GL33C.GL_COLOR_BUFFER_BIT, GL33C.GL_NEAREST);
 
-        GlStateManager._glBindFramebuffer(GL33C.GL_READ_FRAMEBUFFER, 0);
-        GlStateManager._glBindFramebuffer(GL33C.GL_DRAW_FRAMEBUFFER, 0);
+        this.device.stateManager()._glBindFramebuffer(GL33C.GL_READ_FRAMEBUFFER, 0);
+        this.device.stateManager()._glBindFramebuffer(GL33C.GL_DRAW_FRAMEBUFFER, 0);
     }
 
     @WrapOperation(
@@ -135,7 +134,7 @@ public abstract class GlCommandEncoderMixin implements CommandEncoderBackendExte
                 }
                 else {
                     int target = GlStateManagerAccessor.canpipe_getTextureTarget(glTexture.glId());
-                    GlStateManager._glFramebufferTexture2D(GL33C.GL_FRAMEBUFFER, GL33C.GL_COLOR_ATTACHMENT0, target, glTexture.glId(), level);
+                    GL33C.glFramebufferTexture2D(GL33C.GL_FRAMEBUFFER, GL33C.GL_COLOR_ATTACHMENT0, target, glTexture.glId(), level);
                 }
                 operation.call(mask);  // GlStateManager._clear(GL33C.GL_COLOR_BUFFER_BIT);
             }
@@ -161,7 +160,7 @@ public abstract class GlCommandEncoderMixin implements CommandEncoderBackendExte
                 }
                 else {
                     int target = GlStateManagerAccessor.canpipe_getTextureTarget(glTexture.glId());
-                    GlStateManager._glFramebufferTexture2D(GL33C.GL_FRAMEBUFFER, GL33C.GL_DEPTH_ATTACHMENT, target, glTexture.glId(), level);
+                    GL33C.glFramebufferTexture2D(GL33C.GL_FRAMEBUFFER, GL33C.GL_DEPTH_ATTACHMENT, target, glTexture.glId(), level);
                 }
                 operation.call(mask);  // GlStateManager._clear(GL33C.GL_DEPTH_BUFFER_BIT);
             }

@@ -189,7 +189,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
         LevelRenderStateExtended lrse = ((LevelRenderStateExtended) this.levelRenderState);
 
         @SuppressWarnings("deprecation")
-        GpuTextureView blockAtlas = mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView();
+        GpuTextureView blockAtlas = mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).textureView();
 
         for (this.canpipe_currentShadowCascadeIdx = 0; this.canpipe_currentShadowCascadeIdx < p.shadows.cascadeRadii().size()+1; ++this.canpipe_currentShadowCascadeIdx) {
             Framebuffer fb = p.shadows.framebuffers().get(this.canpipe_currentShadowCascadeIdx);
@@ -249,7 +249,8 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
             profiler.popPush("prepare frame");
             FeatureRenderDispatcher.PreparedFrame featureFrame = this.featureRenderDispatcher.prepareFrame(submitNodeStorage);
 
-            var descriptorBuilder = RenderPassDescriptor.builder(() -> "can-pipe Shadow Cascade #"+this.canpipe_currentShadowCascadeIdx);
+            // TODO
+            /*var descriptorBuilder = RenderPassDescriptor.builder(() -> "can-pipe Shadow Cascade #"+this.canpipe_currentShadowCascadeIdx);
             descriptorBuilder.withDepthAttachment(fb.getDepthTextureView(), OptionalDouble.of(1.0));
             descriptorBuilder.withRenderArea(new RenderPass.RenderArea(0, 0, fb.width, fb.height));
 
@@ -271,7 +272,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
                 featureFrame.executeSolid(renderPass);
                 featureFrame.executeTranslucent(renderPass);
                 featureFrame.executeTranslucentAfterTerrain(renderPass);
-            }
+            }*/
 
             featureFrame.close();
             profiler.pop();
@@ -302,7 +303,8 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
     ) {
         Pipeline p = Pipelines.getCurrent();
 
-        if (p != null) {
+        // TODO
+        /*if (p != null) {
             final Framebuffer fb = p.shadowFramebufferOr(p.targets.solid());
 
             RenderPassDescriptor.Builder descriptor = RenderPassDescriptor.builder(label);
@@ -311,7 +313,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
             descriptor.withRenderArea(new RenderPass.RenderArea(0, 0, fb.width, fb.height));
 
             return commandEncoder.createRenderPass(descriptor.build());
-        }
+        }*/
 
         return operation.call(commandEncoder, label, colorTexture, clearColor, depthTexture, clearDepth);
     }
@@ -386,13 +388,13 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
     void createRenderPassForTranslucentFeatures(
         FeatureRenderDispatcher.PreparedFrame instance, RenderPass renderPass, Operation<Void> operation
     ) {
-        Pipeline p = Pipelines.getCurrent();
+        Pipeline p = null; // TODO Pipelines.getCurrent();
         if (p == null) {
             operation.call(instance, renderPass);
             return;
         }
 
-        if (renderPass != null) throw new RuntimeException("Expected renderPass to be null");
+        /*if (renderPass != null) throw new RuntimeException("Expected renderPass to be null");
 
         var descriptor = RenderPassDescriptor.builder(() -> "Translucent Features");
         for (var colorAttachment : p.targets.solid().colorTextureViews) { descriptor.withColorAttachment(colorAttachment); }
@@ -402,7 +404,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
         try (RenderPass newRenderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(descriptor.build())) {
             RenderSystem.bindDefaultUniforms(newRenderPass);
             operation.call(instance, newRenderPass);
-        }
+        }*/
     }
 
     @WrapOperation(
@@ -419,13 +421,13 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
         ChunkSectionsToRender instance, ChunkSectionLayerGroup group, RenderPass renderPass, GpuSampler sampler, GpuTextureView blockAtlas, boolean renderWireframeTerrain,
         Operation<Void> operation
     ) {
-        Pipeline p = Pipelines.getCurrent();
+        Pipeline p = null; // TODO Pipelines.getCurrent();
         if (p == null) {
             operation.call(instance, group, renderPass, sampler, blockAtlas, renderWireframeTerrain);
             return;
         }
 
-        if (renderPass != null) throw new RuntimeException("Expected renderPass to be null");
+        /*if (renderPass != null) throw new RuntimeException("Expected renderPass to be null");
 
         var descriptor = RenderPassDescriptor.builder(() -> "Translucent Terrain");
         for (var colorAttachment : p.targets.translucentTerrain().colorTextureViews) { descriptor.withColorAttachment(colorAttachment); }
@@ -435,7 +437,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
         try (RenderPass newRenderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(descriptor.build())) {
             RenderSystem.bindDefaultUniforms(newRenderPass);
             operation.call(instance, group, newRenderPass, sampler, blockAtlas, renderWireframeTerrain);
-        }
+        }*/
     }
 
     @WrapOperation(
@@ -443,12 +445,13 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;executeTranslucentAfterTerrain(Lcom/mojang/renderpearl/api/commands/RenderPass;)V")
     )
     void createRenderPassForAfterTerrainTranslucent(FeatureRenderDispatcher.PreparedFrame instance, RenderPass renderPass, Operation<Void> operation) {
-        Pipeline p = Pipelines.getCurrent();
+        Pipeline p = null; // TODO Pipelines.getCurrent();
         if (p == null) {
             operation.call(instance, renderPass);
             return;
         }
 
+        /*
         if (renderPass != null) throw new RuntimeException("Expected renderPass to be null");
 
         var descriptor = RenderPassDescriptor.builder(() -> "Translucent Particles");
@@ -459,7 +462,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
         try (RenderPass newRenderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(descriptor.build())) {
             RenderSystem.bindDefaultUniforms(newRenderPass);
             operation.call(instance, newRenderPass);
-        }
+        }*/
     }
 
     @WrapOperation(
@@ -467,13 +470,13 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/CloudRenderer;render(Lnet/minecraft/client/CloudStatus;Lcom/mojang/renderpearl/api/commands/RenderPass;)V")
     )
     void createRenderPassForClouds(CloudRenderer instance, CloudStatus cloudStatus, RenderPass renderPass, Operation<Void> operation) {
-        Pipeline p = Pipelines.getCurrent();
+        Pipeline p = null; // TODO Pipelines.getCurrent();
         if (p == null) {
             operation.call(instance, cloudStatus, renderPass);
             return;
         }
 
-        if (renderPass != null) throw new RuntimeException("Expected renderPass to be null");
+        /*if (renderPass != null) throw new RuntimeException("Expected renderPass to be null");
 
         var descriptor = RenderPassDescriptor.builder(() -> "Translucent Particles");
         for (var colorAttachment : p.targets.clouds().colorTextureViews) { descriptor.withColorAttachment(colorAttachment); }
@@ -483,7 +486,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
         try (RenderPass newRenderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(descriptor.build())) {
             RenderSystem.bindDefaultUniforms(newRenderPass);
             operation.call(instance, cloudStatus, newRenderPass);
-        }
+        }*/
     }
 
     @WrapOperation(
@@ -494,13 +497,13 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
         ")V")
     )
     void createRenderPassForWeather(WeatherEffectRenderer instance, WeatherRenderState state, RenderPass renderPass, Operation<Void> operation) {
-        Pipeline p = Pipelines.getCurrent();
+        Pipeline p = null; // TODO Pipelines.getCurrent();
         if (p == null) {
             operation.call(instance, state, renderPass);
             return;
         }
 
-        if (renderPass != null) throw new RuntimeException("Expected renderPass to be null");
+        /*if (renderPass != null) throw new RuntimeException("Expected renderPass to be null");
 
         var descriptor = RenderPassDescriptor.builder(() -> "Weather");
         for (var colorAttachment : p.targets.weather().colorTextureViews) { descriptor.withColorAttachment(colorAttachment); }
@@ -510,7 +513,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
         try (RenderPass newRenderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(descriptor.build())) {
             RenderSystem.bindDefaultUniforms(newRenderPass);
             operation.call(instance, state, newRenderPass);
-        }
+        }*/
     }
 
     @WrapOperation(
@@ -525,13 +528,13 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
     void createRenderPassForWorldBorder(
         WorldBorderRenderer instance, WorldBorderRenderState state, RenderPass renderPass, Vec3 cameraPos, double renderDistance, Operation<Void> operation
     ) {
-        Pipeline p = Pipelines.getCurrent();
+        Pipeline p = null; // TODO Pipelines.getCurrent();
         if (p == null) {
             operation.call(instance, state, renderPass, cameraPos, renderDistance);
             return;
         }
 
-        if (renderPass != null) throw new RuntimeException("Expected renderPass to be null");
+        /*if (renderPass != null) throw new RuntimeException("Expected renderPass to be null");
 
         var descriptor = RenderPassDescriptor.builder(() -> "World Border");
         for (var colorAttachment : p.targets.weather().colorTextureViews) { descriptor.withColorAttachment(colorAttachment); }
@@ -541,7 +544,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
         try (RenderPass newRenderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(descriptor.build())) {
             RenderSystem.bindDefaultUniforms(newRenderPass);
             operation.call(instance, state, newRenderPass, cameraPos, renderDistance);
-        }
+        }*/
     }
 
     @ModifyExpressionValue(

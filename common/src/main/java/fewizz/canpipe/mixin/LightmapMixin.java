@@ -73,18 +73,17 @@ public class LightmapMixin implements LightmapExtended {
         RenderSystem.getDevice().createCommandEncoder().copyTextureToBuffer(
             this.texture,
             this.canpipe_emissiveColorReadGpuBuffer,
-            0,  // offset
-            () -> {  // Past one frame, but anyway...
-                try (var mappedView = this.canpipe_emissiveColorReadGpuBuffer.map(true, false)) {
-                    int pos = this.texture.getFormat().blockSize()*this.texture.getHeight(0)*(this.texture.getWidth(0) - 1);
-                    this.canpipe_emissiveColor.x = Byte.toUnsignedInt(mappedView.data().get(pos+0)) / 255.0F;
-                    this.canpipe_emissiveColor.y = Byte.toUnsignedInt(mappedView.data().get(pos+1)) / 255.0F;
-                    this.canpipe_emissiveColor.z = Byte.toUnsignedInt(mappedView.data().get(pos+2)) / 255.0F;
-                    this.canpipe_emissiveColor.w = Byte.toUnsignedInt(mappedView.data().get(pos+3)) / 255.0F;
-                }
-            },
-            0  // level
+            0, // offset
+            0  // mip
         );
+
+        try (var mappedView = this.canpipe_emissiveColorReadGpuBuffer.map(true, false)) {
+            int pos = this.texture.getFormat().blockSize()*this.texture.getHeight(0)*(this.texture.getWidth(0) - 1);
+            this.canpipe_emissiveColor.x = Byte.toUnsignedInt(mappedView.data().get(pos+0)) / 255.0F;
+            this.canpipe_emissiveColor.y = Byte.toUnsignedInt(mappedView.data().get(pos+1)) / 255.0F;
+            this.canpipe_emissiveColor.z = Byte.toUnsignedInt(mappedView.data().get(pos+2)) / 255.0F;
+            this.canpipe_emissiveColor.w = Byte.toUnsignedInt(mappedView.data().get(pos+3)) / 255.0F;
+        }
     }
 
     @Inject(method = "close", at = @At("RETURN"))

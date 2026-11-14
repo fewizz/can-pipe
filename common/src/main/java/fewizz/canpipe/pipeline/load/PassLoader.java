@@ -19,8 +19,8 @@ import fewizz.canpipe.pipeline.ClearPass;
 import fewizz.canpipe.pipeline.Framebuffer;
 import fewizz.canpipe.pipeline.Pass;
 import fewizz.canpipe.pipeline.ProgramPass;
+import fewizz.canpipe.pipeline.Texture;
 import fewizz.canpipe.util.JanksonUtils;
-import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.Identifier;
 
 public class PassLoader {
@@ -31,7 +31,7 @@ public class PassLoader {
         Function<String, Object> optionValueByName,
         Function<String, Optional<Framebuffer>> getOrLoadOptionalFramebuffer,
         BiFunction<String, Framebuffer, CompletableFuture<CompiledRenderPipeline>> getOrLoadProgram,
-        Function<String, Optional<AbstractTexture>> getOrLoadPipelineOrResourcepackTexture,
+        Function<String, Optional<Texture>> getOrLoadPipelineOrResourcepackTexture,
         Executor executor
     ) {
         String toggleConfig = json.get(String.class, "toggleConfig");
@@ -59,7 +59,7 @@ public class PassLoader {
             return CompletableFuture.completedFuture(Optional.of(new ClearPass(id, framebuffer.get())));
         }
 
-        List<Optional<AbstractTexture>> samplerTextures = new ArrayList<>();
+        List<Optional<Texture>> samplerTextures = new ArrayList<>();
         for (String s : JanksonUtils.listOfStrings(json, "samplerImages")) {
             samplerTextures.add(getOrLoadPipelineOrResourcepackTexture.apply(s));
         }
@@ -76,7 +76,7 @@ public class PassLoader {
 
         return futureCompiledRenderPipeline.thenApplyAsync(
             (CompiledRenderPipeline compiledRenderPipeline) -> {
-                return Optional.of(new ProgramPass(id, framebuffer.get(), compiledRenderPipeline, samplerTextures, extent, lod, layer));
+                return Optional.of(new ProgramPass(id, framebuffer.get(), compiledRenderPipeline, null, samplerTextures, extent, lod, layer));
             },
             executor
         );

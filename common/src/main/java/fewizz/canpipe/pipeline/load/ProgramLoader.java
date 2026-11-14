@@ -10,13 +10,14 @@ import java.util.regex.Pattern;
 
 import org.lwjgl.util.spvc.Spvc;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 
@@ -27,7 +28,6 @@ import fewizz.canpipe.pipeline.Framebuffer;
 import fewizz.canpipe.pipeline.OptionGroup;
 import fewizz.canpipe.renderpearl.PipelineBuilderExtended;
 import fewizz.canpipe.renderpearl.RenderPipelineBuilderExtended;
-import fewizz.canpipe.renderpearl.mixin.FrontendGpuDeviceAccessor;
 import fewizz.canpipe.util.JanksonUtils;
 import fewizz.canpipe.util.SimpleShaderSource;
 import net.minecraft.client.renderer.BindGroupLayouts;
@@ -81,7 +81,6 @@ public class ProgramLoader {
         for (var colorAttachmentFormat : formats.getLeft()) {
             renderPipelineBuilder.withColorTargetState(colorAttachmentIndex, new ColorTargetState(
                 Optional.empty(),  // no blend function
-                colorAttachmentFormat,
                 ColorTargetState.WRITE_ALL
             ));
             colorAttachmentIndex += 1;
@@ -171,17 +170,34 @@ public class ProgramLoader {
 
         var shaderSource = new SimpleShaderSource(vertexLocation, vertexSrcProcessed, fragmentLocation, fragmentSrcProcessed);
 
-        var pipelineBuilder = ((FrontendGpuDeviceAccessor) RenderSystem.getDevice()).canpipe_getPipelineBuilder();
+        var pipelineBuilder = RenderSystem.getPipelineBuilder();
 
-        return ((PipelineBuilderExtended) pipelineBuilder).canpipe_compilePipeline(
-            pipeline, shaderSource,
-            Util.backgroundExecutor(),  // !!!
-            (descriptor) -> {
-                var type = descriptor.resourceType() == Spvc.SPVC_RESOURCE_TYPE_SAMPLED_IMAGE ? "Sampler" : "Uniform";
-                CanPipe.LOGGER.warn(type+" \""+descriptor.name()+"\" isn't handled by program \""+name+"\"");
-            },
-            true,  // compute locations
-            CanPipe::onSpvCompilationError
+        var renderPassLayoutBuilder = RenderPassLayout.builder("XXX");
+        var subpass = renderPassLayoutBuilder.withSubpass("YYY");
+
+        for (var colorTexture : framebuffer.colorTextures) {
+            var attachment = renderPassLayoutBuilder.withAttachment(colorTexture.getFormat());
+            subpass.withColorAttachment(attachment);
+        }
+
+        if (framebuffer.getDepthTextureView() != null) {
+            var attachment = renderPassLayoutBuilder.withAttachment(framebuffer.getDepthTexture().getFormat());
+            subpass.withDepthAttachment(attachment);
+        }
+
+        var renderPassLayout = renderPassLayoutBuilder.build();
+
+        return CompletableFuture.supplyAsync(
+            () -> ((PipelineBuilderExtended) pipelineBuilder).canpipe_compilePipeline(
+                pipeline, renderPassLayout.subpass(0), shaderSource,
+                (descriptor) -> {
+                    var type = descriptor.resourceType() == Spvc.SPVC_RESOURCE_TYPE_SAMPLED_IMAGE ? "Sampler" : "Uniform";
+                    CanPipe.LOGGER.warn(type+" \""+descriptor.name()+"\" isn't handled by program \""+name+"\"");
+                },
+                true,  // compute locations
+                CanPipe::onSpvCompilationError
+            ),
+            Util.backgroundExecutor()  // !!!
         ).thenApplyAsync(
             pending -> pending.finishCompile(),
             executor

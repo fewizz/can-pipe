@@ -21,7 +21,8 @@ import com.mojang.renderpearl.frontend.FrontendRenderPipeline;
 @Mixin(FrontendRenderPass.class)
 public class FrontendRenderPassMixin {
 
-    @Shadow @Final private List<RenderPassDescriptor.Attachment<Optional<Vector4fc>>> colorAttachments;
+    // RODO
+    /*@Shadow @Final private List<RenderPassDescriptor.Attachment<Optional<Vector4fc>>> colorAttachments;
 
     @ModifyArg(
         method = "setPipeline",
@@ -62,6 +63,6 @@ public class FrontendRenderPassMixin {
 
         return message+" Expected format \""+colorTargetState.format()+"\", but got \""+gotFormat+"\"."
             +" Texture: \""+textureName+"\", Render pipeline: \""+pipelineName+"\".";
-    }
+    }*/
 
 }

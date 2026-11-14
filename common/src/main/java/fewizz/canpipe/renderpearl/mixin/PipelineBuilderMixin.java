@@ -8,8 +8,6 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -29,15 +27,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.mojang.blaze3d.pipeline.GlslCompiler;
+import com.mojang.blaze3d.pipeline.PipelineBuilder;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.ShaderSource;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.pipeline.ShaderSource;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
-import com.mojang.renderpearl.backend.api.BackendRenderPipeline;
-import com.mojang.renderpearl.backend.api.SpvModule;
-import com.mojang.renderpearl.frontend.shaders.GlslCompiler;
-import com.mojang.renderpearl.frontend.shaders.PipelineBuilder;
+import com.mojang.renderpearl.api.pipeline.SpvModule;
 import com.mojang.renderpearl.frontend.shaders.SPIRVModule;
 import com.mojang.renderpearl.util.ShaderCompileException;
 
@@ -52,8 +50,6 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
-import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
 import net.minecraft.resources.Identifier;
 
 @Mixin(PipelineBuilder.class)
@@ -61,16 +57,16 @@ public abstract class PipelineBuilderMixin implements PipelineBuilderExtended {
 
     @Shadow @Final private GlslCompiler compiler;
 
-    @Shadow abstract public CompletableFuture<CompiledRenderPipeline.Pending> compilePipeline(RenderPipeline pipeline, ShaderSource shaderSource, Executor executor);
-    @Shadow private BackendRenderPipeline.CreateInfo generateBackendCreateInfo(RenderPipeline pipeline, ShaderSource shaderSource, ReferenceArrayList<BackendRenderPipeline.CreateInfo.Shader> shaderCreateInfos, Object2IntOpenHashMap<String> uniformBindings) { return null; }
+    @Shadow abstract public CompiledRenderPipeline.Pending compilePipeline(RenderPipeline pipeline, RenderPassLayout.Subpass subpass, ShaderSource shaderSource);
+    @Shadow private CompiledRenderPipeline.CreateInfo generateBackendCreateInfo(RenderPipeline pipeline, RenderPassLayout.Subpass subpass, ShaderSource shaderSource) { return null; }
 
     @Unique private ThreadLocal<Consumer<SpvModule.Reflection.Descriptor>> canpipe_onUnhandledUniform = new ThreadLocal<>();
     @Unique private ThreadLocal<Boolean> canpipe_computeLocations = new ThreadLocal<>();
     @Unique private ThreadLocal<TriConsumer<String, Identifier, String>> canpipe_spvCompilationErrorListener = new ThreadLocal<>();
 
     @Override
-    public CompletableFuture<CompiledRenderPipeline.Pending> canpipe_compilePipeline(
-        RenderPipeline pipeline, ShaderSource shaderSource, Executor executor,
+    public CompiledRenderPipeline.Pending canpipe_compilePipeline(
+        RenderPipeline pipeline, RenderPassLayout.Subpass subpass, ShaderSource shaderSource,
         @Nullable Consumer<SpvModule.Reflection.Descriptor> onUnhandledUniform,
         boolean computeLocations,
         TriConsumer<String, Identifier, String> spvCompilationErrorListener
@@ -79,7 +75,7 @@ public abstract class PipelineBuilderMixin implements PipelineBuilderExtended {
             this.canpipe_onUnhandledUniform.set(onUnhandledUniform);
             this.canpipe_computeLocations.set(computeLocations);
             this.canpipe_spvCompilationErrorListener.set(spvCompilationErrorListener);
-            return this.compilePipeline(pipeline, shaderSource, executor);
+            return this.compilePipeline(pipeline, subpass, shaderSource);
         }
         finally {
             this.canpipe_onUnhandledUniform.remove();
@@ -89,17 +85,15 @@ public abstract class PipelineBuilderMixin implements PipelineBuilderExtended {
     }
 
     @Override
-    public BackendRenderPipeline.CreateInfo canpipe_generateBackendCreateInfo(
-        RenderPipeline pipeline, ShaderSource shaderSource,
-        ReferenceArrayList<BackendRenderPipeline.CreateInfo.Shader> shaderCreateInfos,
-        Object2IntOpenHashMap<String> uniformBindings,
+    public CompiledRenderPipeline.CreateInfo canpipe_generateBackendCreateInfo(
+        RenderPipeline pipeline, RenderPassLayout.Subpass subpass, ShaderSource shaderSource,
         boolean computeLocations,  // added
         TriConsumer<String, Identifier, String> spvCompilationErrorListener
     ) {
         try {
             this.canpipe_computeLocations.set(computeLocations);
             this.canpipe_spvCompilationErrorListener.set(spvCompilationErrorListener);
-            return this.generateBackendCreateInfo(pipeline, shaderSource, shaderCreateInfos, uniformBindings);
+            return this.generateBackendCreateInfo(pipeline, subpass, shaderSource);
         }
         finally {
             this.canpipe_computeLocations.remove();
@@ -138,7 +132,7 @@ public abstract class PipelineBuilderMixin implements PipelineBuilderExtended {
             target = "Lcom/mojang/renderpearl/frontend/shaders/GlslCompiler;compileToSpv"
         )
     )
-    void extendedCompileToSpv(CallbackInfoReturnable<BackendRenderPipeline.CreateInfo> ci) {
+    void extendedCompileToSpv(CallbackInfoReturnable<CompiledRenderPipeline.CreateInfo> ci) {
         Boolean computeLocations = this.canpipe_computeLocations.get();
         if (computeLocations != null) ((GlslCompilerExtended) this.compiler).canpipe_setEnableAutoMapLocationsForPendingCompilation(computeLocations);
 
@@ -179,9 +173,8 @@ public abstract class PipelineBuilderMixin implements PipelineBuilderExtended {
         )
     )
     void fixVertexShaderLocationsInSpirv(
-        CallbackInfoReturnable<BackendRenderPipeline.CreateInfo> cir,
+        CallbackInfoReturnable<CompiledRenderPipeline.CreateInfo> cir,
         @Local EnumMap<ShaderType, SpvModule> shaderSources,
-        @Local ReferenceArrayList<BackendRenderPipeline.CreateInfo.Shader> shaderCreateInfos,
         @Local RenderPipeline pipeline
     ) throws ShaderCompileException {
         Boolean computeLocations = this.canpipe_computeLocations.get();
@@ -201,12 +194,9 @@ public abstract class PipelineBuilderMixin implements PipelineBuilderExtended {
 
             var prevFragmentSpv = fragmentSpv;
             ByteBuffer newSpv = this.canpipe_disableExtraInterfaceVariablesInFragmentShader(prevFragmentSpv.spv(), extraInputs);
-            SpvModule newSpvModule = new SPIRVModule(newSpv, ShaderType.FRAGMENT);
+            SpvModule newSpvModule = new SPIRVModule(prevFragmentSpv.name(), newSpv, ShaderType.FRAGMENT, prevFragmentSpv.entryPoint());
 
             shaderSources.put(ShaderType.FRAGMENT, newSpvModule);
-            BackendRenderPipeline.CreateInfo.Shader prevSci = shaderCreateInfos.stream().filter(sci -> sci.module() == prevFragmentSpv).findFirst().get();
-            shaderCreateInfos.removeIf(sci -> sci.module() == prevFragmentSpv);
-            shaderCreateInfos.add(new BackendRenderPipeline.CreateInfo.Shader(prevSci.name(), prevSci.entryPoint(), newSpvModule));
 
             // delete previous one
             fragmentSpv.close();

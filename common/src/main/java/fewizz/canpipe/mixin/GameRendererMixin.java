@@ -397,12 +397,13 @@ public class GameRendererMixin implements GameRendererExtended {
         if (p != null) {
             final Framebuffer fb = p.targets.solid();
 
-            RenderPassDescriptor.Builder descriptor = RenderPassDescriptor.builder(label);
+            // TODO
+            /*RenderPassDescriptor.Builder descriptor = RenderPassDescriptor.builder(label);
             for (var colorAttachment : fb.colorTextureViews) { descriptor.withColorAttachment(colorAttachment); }
             descriptor.withDepthAttachment(fb.getDepthTextureView());
             descriptor.withRenderArea(new RenderPass.RenderArea(0, 0, fb.width, fb.height));
 
-            return commandEncoder.createRenderPass(descriptor.build());
+            return commandEncoder.createRenderPass(descriptor.build());*/
         }
 
         return operation.call(commandEncoder, label, colorTexture, clearColor, depthTexture, clearDepth);

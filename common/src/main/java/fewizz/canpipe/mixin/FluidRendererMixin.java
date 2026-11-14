@@ -90,7 +90,7 @@ public class FluidRendererMixin {
         @Local FluidRenderer.Output output
     ) {
         FluidModel model = this.fluidModels.get(fluidState);
-        VertexConsumer vc = output.getBuilder(model.layer());
+        VertexConsumer vc = null;// output.getBuilder(model.layer());  // TODO
 
         if (vc instanceof VertexConsumerExtended vce) {
             vce.canpipe_setScopedSpriteSupplier(null);

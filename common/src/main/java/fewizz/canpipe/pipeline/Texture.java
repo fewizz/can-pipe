@@ -32,11 +32,21 @@ public class Texture implements AutoCloseable {
 
     @Override
     public void close() {
+        this.texture.close();
+        this.textureView.close();
         if (closeSampler) { this.sampler.close(); }
     }
 
     public GpuSampler getSampler() {
         return this.sampler;
+    }
+
+    public GpuTexture getTexture() {
+        return this.texture;
+    }
+
+    public GpuTextureView getTextureView() {
+        return this.textureView;
     }
 
     void onWindowSizeChanged() {

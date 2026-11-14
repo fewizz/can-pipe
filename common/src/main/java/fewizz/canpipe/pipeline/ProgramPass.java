@@ -3,9 +3,7 @@ package fewizz.canpipe.pipeline;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Supplier;
 
-import org.apache.commons.lang3.tuple.Pair;
 import org.joml.Vector2i;
 import org.lwjgl.system.MemoryStack;
 
@@ -15,22 +13,19 @@ import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
-import com.mojang.renderpearl.api.pipeline.BindGroupLayout.UniformDescription;
-import com.mojang.renderpearl.api.textures.FilterMode;
-import com.mojang.renderpearl.api.textures.GpuSampler;
-import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.pipeline.UniformType;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.frontend.FrontendRenderPipeline;
 
 import fewizz.canpipe.CanPipe;
 import fewizz.canpipe.UniformBufferStruct;
-import fewizz.canpipe.Uniforms;
 import fewizz.canpipe.UniformBufferStruct.IVec2Uniform;
 import fewizz.canpipe.UniformBufferStruct.IntUniform;
 import fewizz.canpipe.UniformBufferStruct.Mat4Uniform;
+import fewizz.canpipe.Uniforms;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
@@ -40,7 +35,7 @@ public class ProgramPass extends Pass {
     private final FrontendRenderPipeline compiledRenderPipeline;
     // Textures (specified in "samplers": ["X", "Y"]) may not exist,
     // and that's ok if program doesn't actually use them
-    private final List<Supplier<Pair<GpuTextureView, GpuSampler>>> textures;
+    private final List<Texture> textures;
     private final Vector2i extent;
 
     private final UniformBufferStruct pass = new UniformBufferStruct();
@@ -55,7 +50,8 @@ public class ProgramPass extends Pass {
     public ProgramPass(
         Identifier id, Framebuffer framebuffer,
         CompiledRenderPipeline compiledRenderPipeline,
-        List<Optional<Supplier<Pair<GpuTextureView, GpuSampler>>>> samplerTextures,
+        RenderPassLayout renderPassLayout,
+        List<Optional<Texture>> samplerTextures,
         Vector2i extent, int lod, int layer
     ) {
         super(id);
@@ -81,9 +77,11 @@ public class ProgramPass extends Pass {
                     this.texture = CanPipe.getWhitePixelTexture();
                     this.textureView = CanPipe.getWhitePixelTextureView();
                 }};*/
-                return () -> Pair.of(
-                    CanPipe.getWhitePixelTextureView(),
-                    RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST)
+                return new Texture(
+                    "can-pipe white pixel",
+                    RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST),
+                    false, false,
+                    () -> CanPipe.getWhitePixelTexture()
                 );
             });
             this.textures.add(samplerTexture);
@@ -102,12 +100,7 @@ public class ProgramPass extends Pass {
         this.frxLayerUniform.set(layer);
         this.frxSizeUniform.set(-1);
 
-        var renderPassLayoutBuilder = renderPassLayout.builder("XXX");
-
-        List<RenderPassLayout.Builder.Attachment> attachments = new ArrayList<>();
-        for ()
-
-        var subpassBuilder = renderPassLayoutBuilder.withSubpass("YYY");
+        this.renderPassLayout = renderPassLayout;
     }
 
     @Override
@@ -139,22 +132,22 @@ public class ProgramPass extends Pass {
                 }
             }
 
-            var descriptorBuilder = RenderPassDescriptor.builder(() -> "Program pass "+this.id);
-            for (var colorAttachment : this.framebuffer.colorTextureViews) { descriptorBuilder.withColorAttachment(colorAttachment); }
-            if (this.framebuffer.getDepthTextureView() != null) { descriptorBuilder.withDepthAttachment(this.framebuffer.getDepthTextureView()); }
-            descriptorBuilder.withRenderArea(new RenderPass.RenderArea(0, 0, w, h));
+            var descriptorBuilder = RenderPassDescriptor.builder(this.renderPassLayout);
+            for (var colorAttachment : this.framebuffer.colorTextureViews) { descriptorBuilder.withAttachment(colorAttachment); }
+            if (this.framebuffer.getDepthTextureView() != null) { descriptorBuilder.withAttachment(this.framebuffer.getDepthTextureView()); }
+            // descriptorBuilder.withRenderArea(new RenderPass.RenderArea(0, 0, w, h));
 
             try (RenderPass renderPass = commandEncoder.createRenderPass(descriptorBuilder.build())) {
                 renderPass.setPipeline(this.compiledRenderPipeline);
 
-                List<UniformDescription> samplers = this.compiledRenderPipeline.uniforms().stream()
+                List<CompiledRenderPipeline.CreateInfo.Uniform> samplers = this.compiledRenderPipeline.uniforms().stream()
                     .filter(u -> u.type() == UniformType.COMBINED_IMAGE_SAMPLER)
                     .toList();
 
                 for (int i = 0; i < Math.min(samplers.size(), this.textures.size()); ++i) {
                     String sampler = samplers.get(i).name();
-                    var samplerTexture = this.textures.get(i);
-                    renderPass.setUniform(sampler, samplerTexture.getTextureView(), this.textures.get(i).getSampler());
+                    var t = this.textures.get(i);
+                    renderPass.setUniform(sampler, t.getTextureView(), t.getSampler());
                 }
 
                 RenderSystem.bindDefaultUniforms(renderPass);

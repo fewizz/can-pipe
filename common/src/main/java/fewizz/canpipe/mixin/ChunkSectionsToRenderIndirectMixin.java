@@ -21,8 +21,8 @@ import fewizz.canpipe.pipeline.MaterialProgramProvider;
 import fewizz.canpipe.pipeline.Pipeline;
 import fewizz.canpipe.pipeline.Pipelines;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
-import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 
 @Mixin(ChunkSectionsToRender.DrawIndirect.class)
@@ -35,18 +35,15 @@ public class ChunkSectionsToRenderIndirectMixin {
     CompiledRenderPipeline onGetCompiledPipeline(
         RenderPipeline pipeline,
         Operation<CompiledRenderPipeline> operation,
-        @Share("canpipe_originalRenderPipeline") LocalRef<RenderPipeline> canpipe_originalRenderPipeline
+        @Share("canpipe_originalRenderPipeline") LocalRef<RenderPipeline> canpipe_originalRenderPipeline,
+        @Local ChunkSectionLayer layer
     ) {
         Pipeline p = Pipelines.getCurrent();
-        if (p != null && (
-            pipeline == RenderPipelines.SOLID_TERRAIN_MULTIDRAW ||
-            pipeline == RenderPipelines.CUTOUT_TERRAIN_MULTIDRAW ||
-            pipeline == RenderPipelines.TRANSLUCENT_TERRAIN_MULTIDRAW
-        )) {
+        if (p != null) {
             canpipe_originalRenderPipeline.set(pipeline);
             MaterialProgramProvider provider = p.getMaterialProgramProvider(pipeline);
             if (provider != null) {
-                Framebuffer fb = p.shadowFramebufferOr(pipeline != RenderPipelines.TRANSLUCENT_TERRAIN_MULTIDRAW ? p.targets.solid() : p.targets.translucentTerrain());
+                Framebuffer fb = p.shadowFramebufferOr(layer.translucent() ? p.targets.translucentTerrain() : p.targets.solid());
                 return provider.getOrCreateCompiledRenderPipeline(fb.getFormats());
             }
         }
@@ -60,15 +57,15 @@ public class ChunkSectionsToRenderIndirectMixin {
     void onSetPipeline(
         CallbackInfo ci,
         @Local RenderPass renderPass,
-        @Share("canpipe_originalRenderPipeline") LocalRef<RenderPipeline> canpipe_originalRenderPipeline
+        @Share("canpipe_originalRenderPipeline") LocalRef<RenderPipeline> canpipe_originalRenderPipeline,
+        @Local ChunkSectionLayer layer
     ) {
         Pipeline p = Pipelines.getCurrent();
         if (p != null) {
-            RenderPipeline pipeline = canpipe_originalRenderPipeline.get();
-            Framebuffer fb = p.shadowFramebufferOr(pipeline != RenderPipelines.TRANSLUCENT_TERRAIN_MULTIDRAW ? p.targets.solid() : p.targets.translucentTerrain());
+            Framebuffer fb = p.shadowFramebufferOr(layer.translucent() ? p.targets.translucentTerrain() : p.targets.solid());
             Minecraft mc = Minecraft.getInstance();
             @SuppressWarnings("deprecation")
-            GpuTextureView blockAtlas = mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView();
+            GpuTextureView blockAtlas = mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).textureView();
             Pipeline.bindSpritesExtentsSampler(renderPass, blockAtlas);
             p.bindUniforms(renderPass, fb, false);
         }
