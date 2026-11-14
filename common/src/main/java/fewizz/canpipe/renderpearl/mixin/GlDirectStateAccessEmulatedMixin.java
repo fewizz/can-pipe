@@ -25,7 +25,7 @@ public abstract class GlDirectStateAccessEmulatedMixin extends DirectStateAccess
         int target, int attachment, int textarget, int texture, int level,
         Operation<Void> operation
     ) {
-        int realTextureTarget = ((GlStateManagerAccessor) this.stateManager).canpipe_getTextureTarget(texture);
+        int realTextureTarget = ((GlStateManagerAccessor) this.stateManager).canpipe_callGetTextureTarget(texture);
         if (realTextureTarget == GL33C.GL_TEXTURE_2D_ARRAY || realTextureTarget == GL33C.GL_TEXTURE_CUBE_MAP) {
             int layer = level >>> 16;
             level = level & 0xFFFF;

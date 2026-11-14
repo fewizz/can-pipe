@@ -20,13 +20,26 @@ public class EquipmentLayerRendererMixin {
             "Lnet/minecraft/client/resources/model/EquipmentClientInfo$LayerType;"+
             "Lnet/minecraft/resources/ResourceKey;"+
             "Lnet/minecraft/client/model/Model;"+
-            "Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;"+
+            "Ljava/lang/Object;"+
+            "Lnet/minecraft/world/item/ItemStack;"+
             "Lcom/mojang/blaze3d/vertex/PoseStack;"+
             "Lnet/minecraft/client/renderer/SubmitNodeCollector;"+
             "I"+
             "Lnet/minecraft/resources/Identifier;"+
             "II"+
-        ")V",
+        ")I",
+        /*"Lnet/minecraft/client/renderer/entity/layers/EquipmentLayerRenderer;renderLayers("+
+            "Lnet/minecraft/client/resources/model/EquipmentClientInfo$LayerType;"+
+            "Lnet/minecraft/resources/ResourceKey;"+
+            "Lnet/minecraft/client/model/Model;"+
+            "Ljava/lang/Object;"+
+            "Lnet/minecraft/world/item/ItemStack;"+
+            "Lcom/mojang/blaze3d/vertex/PoseStack;"+
+            "Lnet/minecraft/client/renderer/SubmitNodeCollector;"+
+            "I"+
+            "Lnet/minecraft/resources/Identifier;"+
+            "II
+        ")I"*/
         at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;order(I)Lnet/minecraft/client/renderer/OrderedSubmitNodeCollector;",
@@ -48,13 +61,14 @@ public class EquipmentLayerRendererMixin {
             "Lnet/minecraft/client/resources/model/EquipmentClientInfo$LayerType;"+
             "Lnet/minecraft/resources/ResourceKey;"+
             "Lnet/minecraft/client/model/Model;"+
-            "Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;"+
+            "Ljava/lang/Object;"+
+            "Lnet/minecraft/world/item/ItemStack;"+
             "Lcom/mojang/blaze3d/vertex/PoseStack;"+
             "Lnet/minecraft/client/renderer/SubmitNodeCollector;"+
             "I"+
             "Lnet/minecraft/resources/Identifier;"+
             "II"+
-        ")V",
+        ")I",
         at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/world/item/ItemStack;hasFoil()Z",

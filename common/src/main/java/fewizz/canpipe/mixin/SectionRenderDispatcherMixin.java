@@ -13,11 +13,12 @@ import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 @Mixin(SectionRenderDispatcher.class)
 public class SectionRenderDispatcherMixin {
 
-    @ModifyExpressionValue(
+    // TODO
+    /*@ModifyExpressionValue(
         method = "lambda$new$0",
         at = @At(
             value = "INVOKE",
-            target = "com/mojang/renderpearl/api/pipeline/RenderPipeline.getVertexFormatBinding(I)Lcom/mojang/renderpearl/api/vertex/VertexFormat;"
+            target = "com/mojang/renderpearl/api/pipeline/RenderPipeline.getVertexFormatBinding(I)Lcom/mojang/blaze3d/vertex/VertexFormat;"
         )
     )
     VertexFormat onWriteChunkSectionCommands(VertexFormat terrainVertexFormat) {
@@ -26,6 +27,6 @@ public class SectionRenderDispatcherMixin {
             terrainVertexFormat = CanPipe.VertexFormats.BLOCK;
         }
         return terrainVertexFormat;
-    }
+    }*/
 
 }

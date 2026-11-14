@@ -94,7 +94,7 @@ public abstract class GlDeviceMixin implements GpuDeviceBackendExtended {
         @Local(ordinal = 5) int id
     ) {
         if (depthOrLayers > 1) {
-            ((GlStateManagerAccessor) this.stateManager).canpipe_setTextureTarget(id, GL33C.GL_TEXTURE_2D_ARRAY);
+            ((GlStateManagerAccessor) this.stateManager).canpipe_callSetTextureTarget(id, GL33C.GL_TEXTURE_2D_ARRAY);
         }
     }
 
@@ -118,7 +118,7 @@ public abstract class GlDeviceMixin implements GpuDeviceBackendExtended {
         at = @At(value = "CONSTANT", args = "intValue=34067")  // GL_TEXTURE_CUBE_MAP
     )
     int onGettingCubemapTarget(int target, @Local(ordinal = 5) int id) {
-        ((GlStateManagerAccessor) this.stateManager).canpipe_setTextureTarget(id, GL33C.GL_TEXTURE_CUBE_MAP);
+        ((GlStateManagerAccessor) this.stateManager).canpipe_callSetTextureTarget(id, GL33C.GL_TEXTURE_CUBE_MAP);
         return target;
     }
 

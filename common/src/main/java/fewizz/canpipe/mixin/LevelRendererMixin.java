@@ -9,7 +9,6 @@ import java.util.stream.Stream;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import org.joml.Matrix4fc;
-import org.joml.Vector4f;
 import org.joml.Vector4fc;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
@@ -31,8 +30,8 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
 import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.textures.AddressMode;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
@@ -64,6 +63,7 @@ import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
+import net.minecraft.client.renderer.oit.OitStage;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.minecraft.client.renderer.state.level.ParticlesRenderState;
@@ -129,8 +129,6 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
         boolean renderOutline,
         CameraRenderState cameraState,
         GpuBufferSlice terrainFog,
-        Vector4f fogColor,
-        boolean shouldRenderSky,
         boolean consistentDepthRequired,
         CallbackInfo ci
     ) throws Exception {
@@ -295,6 +293,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
     RenderPass onCreateSolidTerrainRenderPass(
         CommandEncoder commandEncoder,
         Supplier<String> label,
+        RenderPassLayout layout,
         GpuTextureView colorTexture,
         Optional<Vector4fc> clearColor,
         @Nullable GpuTextureView depthTexture,
@@ -414,16 +413,17 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
             "Lcom/mojang/renderpearl/api/commands/RenderPass;"+
             "Lcom/mojang/renderpearl/api/textures/GpuSampler;"+
             "Lcom/mojang/renderpearl/api/textures/GpuTextureView;"+
+            "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender$ImprovedFogTextures;"+
             "Z"+
         ")V")
     )
     void createRenderPassForTranslucentTerrain(
-        ChunkSectionsToRender instance, ChunkSectionLayerGroup group, RenderPass renderPass, GpuSampler sampler, GpuTextureView blockAtlas, boolean renderWireframeTerrain,
+        ChunkSectionsToRender instance, ChunkSectionLayerGroup group, RenderPass renderPass, GpuSampler sampler, GpuTextureView blockAtlas, ChunkSectionsToRender.@Nullable ImprovedFogTextures improvedFogTextures, boolean renderWireframeTerrain,
         Operation<Void> operation
     ) {
         Pipeline p = null; // TODO Pipelines.getCurrent();
         if (p == null) {
-            operation.call(instance, group, renderPass, sampler, blockAtlas, renderWireframeTerrain);
+            operation.call(instance, group, renderPass, sampler, blockAtlas, improvedFogTextures, renderWireframeTerrain);
             return;
         }
 
@@ -494,12 +494,13 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/WeatherEffectRenderer;render("+
             "Lnet/minecraft/client/renderer/state/level/WeatherRenderState;"+
             "Lcom/mojang/renderpearl/api/commands/RenderPass;"+
+            "Lnet/minecraft/client/renderer/oit/OitStage;"+
         ")V")
     )
-    void createRenderPassForWeather(WeatherEffectRenderer instance, WeatherRenderState state, RenderPass renderPass, Operation<Void> operation) {
+    void createRenderPassForWeather(WeatherEffectRenderer instance, WeatherRenderState state, RenderPass renderPass, OitStage oitStage, Operation<Void> operation) {
         Pipeline p = null; // TODO Pipelines.getCurrent();
         if (p == null) {
-            operation.call(instance, state, renderPass);
+            operation.call(instance, state, oitStage, renderPass);
             return;
         }
 
@@ -523,10 +524,11 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
             "Lcom/mojang/renderpearl/api/commands/RenderPass;"+
             "Lnet/minecraft/world/phys/Vec3;"+
             "D"+
+            "Lnet/minecraft/client/renderer/oit/OitStage;"+
         ")V")
     )
     void createRenderPassForWorldBorder(
-        WorldBorderRenderer instance, WorldBorderRenderState state, RenderPass renderPass, Vec3 cameraPos, double renderDistance, Operation<Void> operation
+        WorldBorderRenderer instance, WorldBorderRenderState state, RenderPass renderPass, Vec3 cameraPos, double renderDistance, OitStage oitStage, Operation<Void> operation
     ) {
         Pipeline p = null; // TODO Pipelines.getCurrent();
         if (p == null) {
@@ -547,11 +549,12 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
         }*/
     }
 
-    @ModifyExpressionValue(
+    // TODO
+    /*@ModifyExpressionValue(
         method = "extractSectionDrawGroups",
         at = @At(
             value = "INVOKE",
-            target = "Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;getVertexFormatBinding(I)Lcom/mojang/renderpearl/api/vertex/VertexFormat;"
+            target = "Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;getVertexFormatBinding(I)Lcom/mojang/blaze3d/vertex/VertexFormat;"
         )
     )
     VertexFormat changeVertexSizeOnExtractSectionDrawGroups(VertexFormat vertexFormat) {
@@ -560,7 +563,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
             vertexFormat = CanPipe.VertexFormats.BLOCK;  // Used only for vertexFormat.getVertexSize()
         }
         return vertexFormat;
-    }
+    }*/
 
     @WrapOperation(
         method = "lambda$addMainPass$0",

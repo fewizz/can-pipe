@@ -12,6 +12,8 @@ import net.minecraft.client.Camera;
 @Mixin(Camera.class)
 public class CameraMixin {
 
+    // TODO
+    /*
     @ModifyExpressionValue(
         method = "createProjectionMatrixForCulling",
         at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/device/DeviceInfo;isZZeroToOne()Z")
@@ -22,6 +24,6 @@ public class CameraMixin {
             value = false;
         }
         return value;
-    }
+    }*/
 
 }

@@ -12,6 +12,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 
 import fewizz.canpipe.pipeline.Framebuffer;
@@ -32,6 +33,7 @@ public class ChunkSectionsToRenderSeparateMixin {
     )
     CompiledRenderPipeline onGetCompiledPipeline(
         RenderPipeline pipeline,
+        RenderPassLayout.Subpass subpass,
         Operation<CompiledRenderPipeline> operation,
         @Local ChunkSectionLayer layer
     ) {
@@ -43,7 +45,7 @@ public class ChunkSectionsToRenderSeparateMixin {
                 return provider.getOrCreateCompiledRenderPipeline(fb.getFormats());
             }
         }
-        return operation.call(pipeline);
+        return operation.call(pipeline, subpass);
     }
 
     @Inject(

@@ -16,6 +16,7 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 
 import fewizz.canpipe.CanPipe;
 import fewizz.canpipe.mixininterface.LevelRendererExtended;
@@ -36,7 +37,7 @@ public class QuadParticleFeatureRendererMixin {
         method = "lambda$prepareGroup$0",
         at = @At(
             value = "FIELD",
-            target = "Lcom/mojang/blaze3d/vertex/DefaultVertexFormat;PARTICLE:Lcom/mojang/renderpearl/api/vertex/VertexFormat;",
+            target = "Lcom/mojang/blaze3d/vertex/DefaultVertexFormat;PARTICLE:Lcom/mojang/blaze3d/vertex/VertexFormat;",
             opcode = Opcodes.GETSTATIC
         )
     )
@@ -56,6 +57,7 @@ public class QuadParticleFeatureRendererMixin {
     )
     private static CompiledRenderPipeline replaceRenderPipeline(
         RenderPipeline pipeline,
+        RenderPassLayout.Subpass subpass,
         Operation<CompiledRenderPipeline> operation,
         @Local Entry<SingleQuadParticle.Layer, StagedVertexBuffer.Draw> entry
     ) {

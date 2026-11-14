@@ -46,7 +46,7 @@ public abstract class GlCommandEncoderMixin implements CommandEncoderBackendExte
         at = @At(value = "CONSTANT", args = "intValue=3553")  // GL_TEXTURE_2D
     )
     int fixTextureTarget(int target, @Local GlTexture texture) {
-        return ((GlStateManagerAccessor) this.stateManager).canpipe_getTextureTarget(texture.glId());
+        return ((GlStateManagerAccessor) this.stateManager).canpipe_callGetTextureTarget(texture.glId());
     }
 
     @Override
@@ -135,7 +135,7 @@ public abstract class GlCommandEncoderMixin implements CommandEncoderBackendExte
                     GL33C.glFramebufferTextureLayer(GL33C.GL_FRAMEBUFFER, GL33C.GL_COLOR_ATTACHMENT0, glTexture.glId(), level, layer);
                 }
                 else {
-                    int target = ((GlStateManagerAccessor) this.stateManager).canpipe_getTextureTarget(glTexture.glId());
+                    int target = ((GlStateManagerAccessor) this.stateManager).canpipe_callGetTextureTarget(glTexture.glId());
                     GL33C.glFramebufferTexture2D(GL33C.GL_FRAMEBUFFER, GL33C.GL_COLOR_ATTACHMENT0, target, glTexture.glId(), level);
                 }
                 operation.call(mask);  // GlStateManager._clear(GL33C.GL_COLOR_BUFFER_BIT);
@@ -161,7 +161,7 @@ public abstract class GlCommandEncoderMixin implements CommandEncoderBackendExte
                     GL33C.glFramebufferTextureLayer(GL33C.GL_FRAMEBUFFER, GL33C.GL_DEPTH_ATTACHMENT, glTexture.glId(), level, layer);
                 }
                 else {
-                    int target = ((GlStateManagerAccessor) this.stateManager).canpipe_getTextureTarget(glTexture.glId());
+                    int target = ((GlStateManagerAccessor) this.stateManager).canpipe_callGetTextureTarget(glTexture.glId());
                     GL33C.glFramebufferTexture2D(GL33C.GL_FRAMEBUFFER, GL33C.GL_DEPTH_ATTACHMENT, target, glTexture.glId(), level);
                 }
                 operation.call(mask);  // GlStateManager._clear(GL33C.GL_DEPTH_BUFFER_BIT);

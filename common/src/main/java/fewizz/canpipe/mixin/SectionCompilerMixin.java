@@ -61,7 +61,8 @@ public class SectionCompilerMixin {
         this.canpipe_capturedBlockState.set(MutablePair.of(blockState, null));
     }
 
-    @Inject(
+    // TODO
+    /*@Inject(
         method = {"lambda$compile$0", "lambda$compile$1"},
         at = @At(
             value = "INVOKE",
@@ -85,9 +86,9 @@ public class SectionCompilerMixin {
 
             vce.canpipe_forceNormalRecomputation(true);
         }
-    }
+    }*/
 
-    @Inject(
+    /*@Inject(
         method = {"lambda$compile$0", "lambda$compile$1"},
         at = @At(
             value = "INVOKE",
@@ -103,13 +104,14 @@ public class SectionCompilerMixin {
         if (builder instanceof VertexConsumerExtended vce && vce.canpipe_hasMaterialIndex()) {
             vce.canpipe_setScopedMaterialSupplier(null);
         }
-    }
+    }*/
 
-    @ModifyExpressionValue(
+    // TODO
+    /*@ModifyExpressionValue(
         method = "getOrBeginLayer",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionLayer;vertexFormat()Lcom/mojang/renderpearl/api/vertex/VertexFormat;"
+            target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionLayer;vertexFormat()Lcom/mojang/blaze3d/vertex/VertexFormat;"
         )
     )
     VertexFormat replaceVertexFormat(VertexFormat vertexFormat) {
@@ -117,6 +119,6 @@ public class SectionCompilerMixin {
             vertexFormat = CanPipe.VertexFormats.BLOCK;
         }
         return vertexFormat;
-    }
+    }*/
 
 }

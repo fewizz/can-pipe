@@ -21,23 +21,23 @@ import fewizz.canpipe.renderpearl.PipelineCacheExtended;
 @Mixin(PipelineCache.class)
 public class PipelineCacheMixin implements PipelineCacheExtended {
 
-    @Unique private final Map<CompiledRenderPipeline, RenderPipeline> canpipe_pipelineByCompiled = new HashMap<>();
+    @Unique private final Map<CompiledRenderPipeline, PipelineCache.Key> canpipe_pipelineByCompiled = new HashMap<>();
 
     @Override
     public RenderPipeline canpipe_getPipeline(CompiledRenderPipeline compiled) {
-        return this.canpipe_pipelineByCompiled.get(compiled);
+        return this.canpipe_pipelineByCompiled.get(compiled).pipeline();
     }
 
     @Inject(method = "insert", at = @At("RETURN"))
-    public void onInsert(CallbackInfo ci, @Local RenderPipeline pipeline, @Local CompiledRenderPipeline compiled) {
+    public void onInsert(CallbackInfo ci, @Local PipelineCache.Key key, @Local CompiledRenderPipeline compiled) {
         if (this.canpipe_pipelineByCompiled.get(compiled) != null) {
-            throw new RuntimeException("Pipeline \""+pipeline.getLocation()+"\" is already cached");
+            throw new RuntimeException("Pipeline \""+key.pipeline().getLocation()+"\" is already cached");
         }
-        this.canpipe_pipelineByCompiled.put(compiled, pipeline);
+        this.canpipe_pipelineByCompiled.put(compiled, key);
     }
 
     @Inject(
-        method = "get",
+        method = "get(Lcom/mojang/blaze3d/pipeline/PipelineCache$Key;)Lcom/mojang/renderpearl/api/pipeline/CompiledRenderPipeline;",
         at = @At(
             value = "INVOKE",
             target = "Ljava/util/Map;put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
@@ -46,14 +46,14 @@ public class PipelineCacheMixin implements PipelineCacheExtended {
     )
     public void onGet(
         CallbackInfoReturnable<CompiledRenderPipeline> ci,
-        @Local(name = "pipeline") RenderPipeline pipeline,
+        @Local(name = "key") PipelineCache.Key key,
         @Local(name = "newPipeline") CompiledRenderPipeline newPipeline
     ) {
-        RenderPipeline prevRenderPipeline = this.canpipe_pipelineByCompiled.get(newPipeline);
-        if (prevRenderPipeline != null) {
-            throw new RuntimeException("Pipeline \""+pipeline.getLocation()+"\" is already cached");
+        PipelineCache.Key prevKey = this.canpipe_pipelineByCompiled.get(newPipeline);
+        if (prevKey != null) {
+            throw new RuntimeException("Pipeline \""+prevKey.pipeline().getLocation()+"\" is already cached");
         }
-        this.canpipe_pipelineByCompiled.put(newPipeline, pipeline);
+        this.canpipe_pipelineByCompiled.put(newPipeline, key);
     }
 
     @Inject(method = "clear", at = @At("RETURN"))

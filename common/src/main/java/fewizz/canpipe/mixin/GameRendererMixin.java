@@ -29,6 +29,7 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 
 import fewizz.canpipe.Uniforms;
@@ -272,8 +273,7 @@ public class GameRendererMixin implements GameRendererExtended {
                 "Z"+
                 "Lnet/minecraft/client/renderer/state/level/CameraRenderState;"+
                 "Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;"+
-                "Lorg/joml/Vector4f;"+
-                "ZZ"+
+                "Z"+
             ")V"
         )
     )
@@ -322,8 +322,7 @@ public class GameRendererMixin implements GameRendererExtended {
                 "Z"+
                 "Lnet/minecraft/client/renderer/state/level/CameraRenderState;"+
                 "Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;"+
-                "Lorg/joml/Vector4f;"+
-                "ZZ"+
+                "Z"+
             ")V",
             shift = Shift.AFTER
         )
@@ -384,12 +383,7 @@ public class GameRendererMixin implements GameRendererExtended {
         at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/commands/CommandEncoder;createRenderPass")
     )
     RenderPass replaceItemInHandRenderPass(
-        CommandEncoder commandEncoder,
-        Supplier<String> label,
-        GpuTextureView colorTexture,
-        Optional<Vector4fc> clearColor,
-        @Nullable GpuTextureView depthTexture,
-        OptionalDouble clearDepth,
+        CommandEncoder commandEncoder, Supplier<String> label, RenderPassLayout layout, GpuTextureView firstAttachmentView, GpuTextureView[] additionalAttachmentViews,
         Operation<RenderPass> operation
     ) {
         Pipeline p = Pipelines.getCurrent();
@@ -406,7 +400,7 @@ public class GameRendererMixin implements GameRendererExtended {
             return commandEncoder.createRenderPass(descriptor.build());*/
         }
 
-        return operation.call(commandEncoder, label, colorTexture, clearColor, depthTexture, clearDepth);
+        return operation.call(commandEncoder, label, layout, firstAttachmentView, additionalAttachmentViews);
     }
 
 }
