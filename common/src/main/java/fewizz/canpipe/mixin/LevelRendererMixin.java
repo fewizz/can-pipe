@@ -314,7 +314,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
             return commandEncoder.createRenderPass(descriptor.build());
         }*/
 
-        return operation.call(commandEncoder, label, colorTexture, clearColor, depthTexture, clearDepth);
+        return operation.call(commandEncoder, label, layout, colorTexture, clearColor, depthTexture, clearDepth);
     }
 
     @WrapOperation(
@@ -352,7 +352,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
         @Local ChunkSectionsToRender chunkSectionsToRender,
         @Local FeatureRenderDispatcher.PreparedFrame featureFrame
     ) {
-        Pipeline p = Pipelines.getCurrent();
+        Pipeline p = null; // TODO: Pipelines.getCurrent();
         if (p == null) return;
 
         var renderArea = new RenderPass.RenderArea(0, 0, p.targets.main().width, p.targets.main().height);
@@ -500,7 +500,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
     void createRenderPassForWeather(WeatherEffectRenderer instance, WeatherRenderState state, RenderPass renderPass, OitStage oitStage, Operation<Void> operation) {
         Pipeline p = null; // TODO Pipelines.getCurrent();
         if (p == null) {
-            operation.call(instance, state, oitStage, renderPass);
+            operation.call(instance, state, renderPass, oitStage);
             return;
         }
 
@@ -532,7 +532,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
     ) {
         Pipeline p = null; // TODO Pipelines.getCurrent();
         if (p == null) {
-            operation.call(instance, state, renderPass, cameraPos, renderDistance);
+            operation.call(instance, state, renderPass, cameraPos, renderDistance, oitStage);
             return;
         }
 

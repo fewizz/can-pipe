@@ -12,6 +12,7 @@ import java.util.function.Function;
 import org.joml.Vector2i;
 
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 
 import blue.endless.jankson.JsonObject;
 import fewizz.canpipe.CanPipe;
@@ -44,19 +45,21 @@ public class PassLoader {
         String passName = json.get(String.class, "name");
         Objects.requireNonNull(passName);
         String framebufferName = json.get(String.class, "framebuffer");
-        Optional<Framebuffer> framebuffer = getOrLoadOptionalFramebuffer.apply(framebufferName);
-        if (framebuffer.isEmpty()) {
+        Optional<Framebuffer> possibleFramebuffer = getOrLoadOptionalFramebuffer.apply(framebufferName);
+        if (possibleFramebuffer.isEmpty()) {
             // canvas behaviour
             CanPipe.LOGGER.warn("Couldn't find framebuffer \""+framebufferName +"\", pass \""+passName+"\" will be skipped");
             return CompletableFuture.completedFuture(Optional.empty());
         }
+
+        Framebuffer framebuffer = possibleFramebuffer.get();
 
         String programName = json.get(String.class, "program");
         Objects.requireNonNull(programName);
         Identifier id = pipelineLocation.withPath(passName);
 
         if (programName.equals("frex_clear")) {
-            return CompletableFuture.completedFuture(Optional.of(new ClearPass(id, framebuffer.get())));
+            return CompletableFuture.completedFuture(Optional.of(new ClearPass(id, framebuffer)));
         }
 
         List<Optional<Texture>> samplerTextures = new ArrayList<>();
@@ -72,11 +75,21 @@ public class PassLoader {
         int lod = json.getInt("lod", 0);
         int layer = json.getInt("layer", 0);
 
-        var futureCompiledRenderPipeline = getOrLoadProgram.apply(programName, framebuffer.get());
+        var futureCompiledRenderPipeline = getOrLoadProgram.apply(programName, framebuffer);
+
+        var layoutBuilder = RenderPassLayout.builder("XXX");
+        var subpass = layoutBuilder.withSubpass("");
+        for (var colorAttachment : framebuffer.colorTextures) {
+            subpass.withColorAttachment(layoutBuilder.withAttachment(colorAttachment.getFormat()));
+        }
+        if (framebuffer.getDepthTexture() != null) {
+            subpass.withDepthAttachment(layoutBuilder.withAttachment(framebuffer.getDepthTexture().getFormat()));
+        }
+        var renderPassLayout = layoutBuilder.build();
 
         return futureCompiledRenderPipeline.thenApplyAsync(
             (CompiledRenderPipeline compiledRenderPipeline) -> {
-                return Optional.of(new ProgramPass(id, framebuffer.get(), compiledRenderPipeline, null, samplerTextures, extent, lod, layer));
+                return Optional.of(new ProgramPass(id, framebuffer, compiledRenderPipeline, renderPassLayout, samplerTextures, extent, lod, layer));
             },
             executor
         );

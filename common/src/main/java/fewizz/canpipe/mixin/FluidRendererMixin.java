@@ -30,7 +30,8 @@ public class FluidRendererMixin {
 
     @Shadow @Final private FluidStateModelSet fluidModels;
 
-    @ModifyExpressionValue(
+    // TODO
+    /*@ModifyExpressionValue(
         method = "tesselate",
         at = @At(
             value = "INVOKE",
@@ -81,9 +82,9 @@ public class FluidRendererMixin {
         }
 
         return vc;
-    }
+    }*/
 
-    @Inject(method = "tesselate", at = @At("RETURN"))
+    /*@Inject(method = "tesselate", at = @At("RETURN"))
     void resetVertexConsumer(
         CallbackInfo ci,
         @Local(argsOnly = true, ordinal = 0) FluidState fluidState,
@@ -104,6 +105,6 @@ public class FluidRendererMixin {
         return
             sprite.getU0() <= u && u <= sprite.getU1() &&
             sprite.getV0() <= v && v <= sprite.getV1();
-    }
+    }*/
 
 }

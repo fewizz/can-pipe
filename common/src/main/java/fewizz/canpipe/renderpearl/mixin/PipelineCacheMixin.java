@@ -25,7 +25,8 @@ public class PipelineCacheMixin implements PipelineCacheExtended {
 
     @Override
     public RenderPipeline canpipe_getPipeline(CompiledRenderPipeline compiled) {
-        return this.canpipe_pipelineByCompiled.get(compiled).pipeline();
+        var key = this.canpipe_pipelineByCompiled.get(compiled);
+        return key != null ? key.pipeline() : null;
     }
 
     @Inject(method = "insert", at = @At("RETURN"))

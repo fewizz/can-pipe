@@ -69,7 +69,7 @@ public class QuadParticleFeatureRendererMixin {
                 return provider.getOrCreateCompiledRenderPipeline(fb.getFormats());
             }
         }
-        return operation.call(pipeline);
+        return operation.call(pipeline, subpass);
     }
 
     @Inject(

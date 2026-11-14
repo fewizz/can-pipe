@@ -23,7 +23,8 @@ import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 @Mixin(PreparedRenderType.class)
 public class PreparedRenderTypeMixin {
 
-    @WrapOperation(
+    // TODO
+    /*@WrapOperation(
         method = "draw",
         at = @At(
             value = "INVOKE",
@@ -48,9 +49,9 @@ public class PreparedRenderTypeMixin {
             }
         }
         return operation.call(pipeline);
-    }
+    }*/
 
-    @Inject(
+    /*@Inject(
         method = "draw",
         at = @At(
             value = "INVOKE",
@@ -66,6 +67,6 @@ public class PreparedRenderTypeMixin {
                 p.bindUniforms(renderPass, p.targets.solid(), true);
             }
         }
-    }
+    }*/
 
 }
