@@ -19,6 +19,7 @@ import com.mojang.renderpearl.backend.opengl.GlCommandEncoder;
 import com.mojang.renderpearl.backend.opengl.GlDevice;
 import com.mojang.renderpearl.backend.opengl.GlRenderPass;
 import com.mojang.renderpearl.backend.opengl.GlRenderPipeline;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import com.mojang.renderpearl.backend.opengl.GlTexture;
 import com.mojang.renderpearl.backend.opengl.Uniform;
 
@@ -27,6 +28,7 @@ import fewizz.canpipe.renderpearl.CommandEncoderBackendExtended;
 @Mixin(GlCommandEncoder.class)
 public abstract class GlCommandEncoderMixin implements CommandEncoderBackendExtended {
 
+    @Shadow @Final private GlStateManager stateManager;
     @Shadow @Final private int readFbo;
     @Shadow @Final private int drawFbo;
     @Shadow @Final private static Logger LOGGER;
@@ -44,7 +46,7 @@ public abstract class GlCommandEncoderMixin implements CommandEncoderBackendExte
         at = @At(value = "CONSTANT", args = "intValue=3553")  // GL_TEXTURE_2D
     )
     int fixTextureTarget(int target, @Local GlTexture texture) {
-        return GlStateManagerAccessor.canpipe_getTextureTarget(texture.glId());
+        return ((GlStateManagerAccessor) this.stateManager).canpipe_getTextureTarget(texture.glId());
     }
 
     @Override
@@ -133,7 +135,7 @@ public abstract class GlCommandEncoderMixin implements CommandEncoderBackendExte
                     GL33C.glFramebufferTextureLayer(GL33C.GL_FRAMEBUFFER, GL33C.GL_COLOR_ATTACHMENT0, glTexture.glId(), level, layer);
                 }
                 else {
-                    int target = GlStateManagerAccessor.canpipe_getTextureTarget(glTexture.glId());
+                    int target = ((GlStateManagerAccessor) this.stateManager).canpipe_getTextureTarget(glTexture.glId());
                     GL33C.glFramebufferTexture2D(GL33C.GL_FRAMEBUFFER, GL33C.GL_COLOR_ATTACHMENT0, target, glTexture.glId(), level);
                 }
                 operation.call(mask);  // GlStateManager._clear(GL33C.GL_COLOR_BUFFER_BIT);
@@ -159,7 +161,7 @@ public abstract class GlCommandEncoderMixin implements CommandEncoderBackendExte
                     GL33C.glFramebufferTextureLayer(GL33C.GL_FRAMEBUFFER, GL33C.GL_DEPTH_ATTACHMENT, glTexture.glId(), level, layer);
                 }
                 else {
-                    int target = GlStateManagerAccessor.canpipe_getTextureTarget(glTexture.glId());
+                    int target = ((GlStateManagerAccessor) this.stateManager).canpipe_getTextureTarget(glTexture.glId());
                     GL33C.glFramebufferTexture2D(GL33C.GL_FRAMEBUFFER, GL33C.GL_DEPTH_ATTACHMENT, target, glTexture.glId(), level);
                 }
                 operation.call(mask);  // GlStateManager._clear(GL33C.GL_DEPTH_BUFFER_BIT);
@@ -172,7 +174,7 @@ public abstract class GlCommandEncoderMixin implements CommandEncoderBackendExte
         at = {
             @At(
                 value = "INVOKE",
-                target = "Lcom/mojang/renderpearl/backend/opengl/DirectStateAccess;bindFrameBufferTextures(IIIII)V",
+                target = "Lcom/mojang/renderpearl/backend/opengl/DirectStateAccess;bindFrameBufferTextures(IIIIII)V",
                 ordinal = 0  // src
             ),
             @At(  // NeoForge
@@ -195,7 +197,7 @@ public abstract class GlCommandEncoderMixin implements CommandEncoderBackendExte
         at = {
             @At(
                 value = "INVOKE",
-                target = "Lcom/mojang/renderpearl/backend/opengl/DirectStateAccess;bindFrameBufferTextures(IIIII)V",
+                target = "Lcom/mojang/renderpearl/backend/opengl/DirectStateAccess;bindFrameBufferTextures(IIIIII)V",
                 ordinal = 1  // dst
             ),
             @At(  // NeoForge

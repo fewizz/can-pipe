@@ -27,19 +27,21 @@ public interface VertexConsumerMixin {
         }
     }
 
-    @ModifyArg(
-        method = {"putBlockBakedQuad", "putBakedQuad"},
+    @Inject(
+        method = {"putBakedQuad", "putBakedQuadWithGlint"},
         at = @At(
             value = "INVOKE",
-            target = "Lcom/mojang/blaze3d/vertex/QuadInstance;getColor(I)I"
-        ),
-        index = 0
+            target = "Lcom/mojang/blaze3d/vertex/QuadInstance;getColor()I"
+        )
     )
-    default int setAO(int vertexIndex, @Local(argsOnly = true) QuadInstance instance) {
+    default void setAO(
+        CallbackInfo ci,
+        @Local(name = "vertex") int vertex,
+        @Local(argsOnly = true) QuadInstance instance
+    ) {
         if (this instanceof VertexConsumerExtended vce && vce.canpipe_hasAO()) {
-            vce.canpipe_setPendingAO(((QuadInstanceExtended) instance).canpipe_getSeparatedShade(vertexIndex));
+            vce.canpipe_setPendingAO(instance.getBrightness(vertex));
         }
-        return vertexIndex;
     }
 
     @Inject(method = {"putBlockBakedQuad", "putBakedQuad"}, at = @At("RETURN"))

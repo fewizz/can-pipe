@@ -7,9 +7,13 @@ import org.spongepowered.asm.mixin.injection.At;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.mojang.renderpearl.backend.opengl.DirectStateAccess;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
-@Mixin(targets = "com.mojang.renderpearl.backend.opengl.DirectStateAccess$Core")
-public class GlDirectStateAccessCoreMixin {
+@Mixin(DirectStateAccess.Core.class)
+public abstract class GlDirectStateAccessCoreMixin extends DirectStateAccess {
+
+    public GlDirectStateAccessCoreMixin(GlStateManager stateManager) { super(stateManager); }
 
     @WrapOperation(
         method = "bindFrameBufferTextures",
@@ -22,7 +26,7 @@ public class GlDirectStateAccessCoreMixin {
         int framebuffer, int attachment, int texture, int level,
         Operation<Void> operation
     ) {
-        int realTextureTarget = GlStateManagerAccessor.canpipe_getTextureTarget(texture);
+        int realTextureTarget = ((GlStateManagerAccessor) this.stateManager).canpipe_getTextureTarget(texture);
         if (realTextureTarget == GL33C.GL_TEXTURE_2D_ARRAY || realTextureTarget == GL33C.GL_TEXTURE_CUBE_MAP) {
             int layer = level >>> 16;
             level = level & 0xFFFF;

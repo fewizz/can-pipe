@@ -15,16 +15,11 @@ import net.minecraft.util.ARGB;
 @Mixin(QuadInstance.class)
 public class QuadInstanceMixin implements QuadInstanceExtended {
 
-    @Shadow private int color0;
-    @Shadow private int color1;
-    @Shadow private int color2;
-    @Shadow private int color3;
-
-    @Unique boolean canpipe_separateShade = false;
-    @Unique int canpipe_separatedShade0 = -1;
-    @Unique int canpipe_separatedShade1 = -1;
-    @Unique int canpipe_separatedShade2 = -1;
-    @Unique int canpipe_separatedShade3 = -1;
+    /*@Shadow private short brightness0 = 255;
+    @Shadow private short brightness1 = 255;
+    @Shadow private short brightness2 = 255;
+    @Shadow private short brightness3 = 255;
+    @Shadow private int color;
 
     @Inject(method = "scaleColor", at = @At("HEAD"), cancellable = true)
     void onScaleColor(final float scale, CallbackInfo ci) {
@@ -81,6 +76,6 @@ public class QuadInstanceMixin implements QuadInstanceExtended {
             case 3 -> ARGB.redFloat(this.canpipe_separatedShade3);
             default -> throw new IndexOutOfBoundsException();
         };
-    }
+    }*/
 
 }

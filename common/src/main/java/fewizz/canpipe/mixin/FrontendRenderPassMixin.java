@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
@@ -21,7 +22,7 @@ import fewizz.canpipe.renderpearl.mixin.RenderSystemAccessor;
 @Mixin(FrontendRenderPass.class)
 public class FrontendRenderPassMixin {
 
-    @Final private List<GpuTextureView> attachmentTextureViews;
+    @Shadow @Final private List<GpuTextureView> attachmentTextureViews;
 
     @ModifyVariable(
         method = "setPipeline",

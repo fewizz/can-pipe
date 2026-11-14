@@ -7,6 +7,10 @@ accessible  class  com/mojang/renderpearl/backend/opengl/GlCommandEncoder
 accessible  class  com/mojang/renderpearl/backend/opengl/GlRenderPass
 accessible  class  com/mojang/renderpearl/backend/opengl/GlStateManager$TextureState
 
+accessible  class  com/mojang/renderpearl/backend/opengl/DirectStateAccess
+accessible  class  com/mojang/renderpearl/backend/opengl/DirectStateAccess$Core
+accessible  class  com/mojang/renderpearl/backend/opengl/DirectStateAccess$Emulated
+
 accessible  class  net/minecraft/client/renderer/rendertype/RenderSetup$TextureBinding
 
 accessible  class  net/minecraft/client/renderer/state/level/QuadParticleRenderState$Storage

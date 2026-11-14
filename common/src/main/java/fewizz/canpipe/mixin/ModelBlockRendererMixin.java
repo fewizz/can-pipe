@@ -9,8 +9,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.mojang.blaze3d.vertex.QuadInstance;
 
-import fewizz.canpipe.mixininterface.QuadInstanceExtended;
-import fewizz.canpipe.pipeline.Pipelines;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
 
 @Mixin(ModelBlockRenderer.class)
@@ -20,7 +18,8 @@ public class ModelBlockRendererMixin {
 
     @Inject(method = "tesselateBlock", at = @At("HEAD"))
     void beforeTessellatingBlock(CallbackInfo ci) {
-        ((QuadInstanceExtended) this.quadInstance).canpipe_separateScale(Pipelines.getCurrent() != null);
+        // TODO
+        // ((QuadInstanceExtended) this.quadInstance).canpipe_separateScale(Pipelines.getCurrent() != null);
     }
 
 }

@@ -27,7 +27,7 @@ public class RenderTypeMixin {
     VertexFormat replaceRenderPipeline(VertexFormat format) {
         Pipeline p = Pipelines.getCurrent();
         if (p != null) {
-            RenderPipeline originalRenderPipeline = ((RenderSetupAccessor) (Object) this.state).canpipe_getPipeline();
+            RenderPipeline originalRenderPipeline = ((RenderSetupAccessor) (Object) this.state).canpipe_getPipelineProvider().apply(null);
             MaterialProgramProvider provider = p.getMaterialProgramProvider(originalRenderPipeline);
             if (provider != null) {
                 format = provider.vertexFormat();

@@ -19,29 +19,29 @@ import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 
-@Mixin(value = GlStateManager.class, remap = false, priority = 1000)
+@Mixin(value = GlStateManager.class, priority = 1000)
 public class GlStateManagerMixin {
 
-    @Shadow @Final private static GlStateManager.TextureState[] TEXTURES;
-    @Shadow private static int activeTexture;
+    @Shadow @Final private GlStateManager.TextureState[] TEXTURES;
+    @Shadow private int activeTexture;
 
-    @Shadow public static void _bindTexture(int id) {}
+    @Shadow public void _bindTexture(int id) {}
 
-    @Unique static private final Int2IntMap idToTargetMap = new Int2IntOpenHashMap();
+    @Unique private final Int2IntMap canpipe_idToTargetMap = new Int2IntOpenHashMap();
 
-    @ModifyConstant(method = "<clinit>", constant = @Constant(intValue = 12))
+    @ModifyConstant(method = "<init>", constant = @Constant(intValue = 12))
     private static int increaseTextureCount(int original) {
         return 16;
     }
 
     @SuppressWarnings("unused")
-    private static void canpipe_setTextureTarget(int id, int target) {
-        idToTargetMap.put(id, target);
+    private void canpipe_setTextureTarget(int id, int target) {
+        this.canpipe_idToTargetMap.put(id, target);
     }
 
     @SuppressWarnings("unused")
-    private static int canpipe_getTextureTarget(int id) {
-        return idToTargetMap.getOrDefault(id, GL33C.GL_TEXTURE_2D);
+    private int canpipe_getTextureTarget(int id) {
+        return this.canpipe_idToTargetMap.getOrDefault(id, GL33C.GL_TEXTURE_2D);
     }
 
     @Inject(
@@ -52,9 +52,9 @@ public class GlStateManagerMixin {
             ordinal = 1
         )
     )
-    private static void unbindIfDifferentTextureTarget(int newID, CallbackInfo ci) {
-        int prevTarget = idToTargetMap.getOrDefault(TEXTURES[activeTexture].binding, GL33C.GL_TEXTURE_2D);
-        int newTarget = idToTargetMap.getOrDefault(newID, GL33C.GL_TEXTURE_2D);
+    private void unbindIfDifferentTextureTarget(int newID, CallbackInfo ci) {
+        int prevTarget = this.canpipe_idToTargetMap.getOrDefault(TEXTURES[activeTexture].binding, GL33C.GL_TEXTURE_2D);
+        int newTarget = this.canpipe_idToTargetMap.getOrDefault(newID, GL33C.GL_TEXTURE_2D);
         // new texture has different target, reset prev target to 0
         // otherwise we may have a situation where multiple texture targets are bound to same texture unit
         // https://community.khronos.org/t/binding-different-targets-to-same-unit/76935
@@ -71,13 +71,13 @@ public class GlStateManagerMixin {
         ),
         index = 0
     )
-    private static int specifyTextureTargetOnBind(int target, @Local(argsOnly = true, index = 0) int id) {
-        return idToTargetMap.getOrDefault(id, target);
+    private int specifyTextureTargetOnBind(int target, @Local(argsOnly = true, index = 0) int id) {
+        return this.canpipe_idToTargetMap.getOrDefault(id, target);
     }
 
     @Inject(method = "_deleteTexture", at = @At("RETURN"))
-    private static void deleteTextureTarget(int id, CallbackInfo ci) {
-        idToTargetMap.remove(id);
+    private void deleteTextureTarget(int id, CallbackInfo ci) {
+        this.canpipe_idToTargetMap.remove(id);
     }
 
 }

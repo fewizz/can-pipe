@@ -6,7 +6,9 @@ import java.util.OptionalDouble;
 import org.apache.commons.lang3.function.TriConsumer;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.opengl.GL33C;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -22,12 +24,15 @@ import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.renderpearl.backend.opengl.GlDevice;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import fewizz.canpipe.renderpearl.GpuDeviceBackendExtended;
 import net.minecraft.resources.Identifier;
 
 @Mixin(GlDevice.class)
 public abstract class GlDeviceMixin implements GpuDeviceBackendExtended {
+
+    @Shadow @Final private GlStateManager stateManager;
 
     @Unique private TriConsumer<String, Identifier, String> canpipe_onCompilationError = null;
     @Unique private String canpipe_compilationLog = null;
@@ -89,7 +94,7 @@ public abstract class GlDeviceMixin implements GpuDeviceBackendExtended {
         @Local(ordinal = 5) int id
     ) {
         if (depthOrLayers > 1) {
-            GlStateManagerAccessor.canpipe_setTextureTarget(id, GL33C.GL_TEXTURE_2D_ARRAY);
+            ((GlStateManagerAccessor) this.stateManager).canpipe_setTextureTarget(id, GL33C.GL_TEXTURE_2D_ARRAY);
         }
     }
 
@@ -113,7 +118,7 @@ public abstract class GlDeviceMixin implements GpuDeviceBackendExtended {
         at = @At(value = "CONSTANT", args = "intValue=34067")  // GL_TEXTURE_CUBE_MAP
     )
     int onGettingCubemapTarget(int target, @Local(ordinal = 5) int id) {
-        GlStateManagerAccessor.canpipe_setTextureTarget(id, GL33C.GL_TEXTURE_CUBE_MAP);
+        ((GlStateManagerAccessor) this.stateManager).canpipe_setTextureTarget(id, GL33C.GL_TEXTURE_CUBE_MAP);
         return target;
     }
 
@@ -123,7 +128,7 @@ public abstract class GlDeviceMixin implements GpuDeviceBackendExtended {
         ")Lcom/mojang/renderpearl/api/textures/GpuTexture;",
         at = @At(
             value = "INVOKE",
-            target = "Lcom/mojang/renderpearl/backend/opengl/GlStateManager;_texImage2D(IIIIIIIILjava/nio/ByteBuffer;)V",
+            target = "Lorg/lwjgl/opengl/GL33C;glTexImage2D(IIIIIIIILjava/nio/ByteBuffer;)V",
             ordinal = 1
         )
     )

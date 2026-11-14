@@ -105,7 +105,7 @@ public abstract class PipelineBuilderMixin implements PipelineBuilderExtended {
         method = "generateBackendCreateInfo",
         at = @At(
             value = "INVOKE",
-            target = "Lcom/mojang/renderpearl/backend/api/SpvModule$Reflection;descriptors()Ljava/util/List;"
+            target = "Lcom/mojang/renderpearl/api/pipeline/SpvModule$Reflection;descriptors()Ljava/util/List;"
         )
     )
     List<SpvModule.Reflection.Descriptor> handleUndefinedUniform(
@@ -129,7 +129,7 @@ public abstract class PipelineBuilderMixin implements PipelineBuilderExtended {
         method = "generateBackendCreateInfo",
         at = @At(
             value = "INVOKE",
-            target = "Lcom/mojang/renderpearl/frontend/shaders/GlslCompiler;compileToSpv"
+            target = "Lcom/mojang/blaze3d/pipeline/GlslCompiler;compileToSpv"
         )
     )
     void extendedCompileToSpv(CallbackInfoReturnable<CompiledRenderPipeline.CreateInfo> ci) {
