@@ -403,4 +403,9 @@ public class GameRendererMixin implements GameRendererExtended {
         return operation.call(commandEncoder, label, layout, firstAttachmentView, additionalAttachmentViews);
     }
 
+    @Inject(method = "close", at = @At("HEAD"))
+    void resetMainRenderTargetOnClose(CallbackInfo ci) {
+        this.canpipe_setMainRenderTargetOverride(null);
+    }
+
 }
