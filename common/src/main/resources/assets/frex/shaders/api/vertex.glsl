@@ -3,7 +3,7 @@
 #if defined CANPIPE_MATERIAL_SHADER && defined VERTEX_SHADER
 
     out vec4 frx_vertex;
-    #if defined CANPIPE_HAS_TEXTURE_POS
+    #if defined CANPIPE_HAS_TEXTURE_POS || defined CANPIPE_TERRAIN
         out vec2 frx_texcoord;
         flat out vec4 canpipe_spriteExtents;
     #else

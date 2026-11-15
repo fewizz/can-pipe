@@ -30,6 +30,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
 import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.textures.AddressMode;
@@ -163,7 +164,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
         this.canpipe_smoothedRainGradient = Mth.lerp(rainDelta, this.canpipe_smoothedRainGradient, mc.level.getRainLevel(this.levelRenderState.worldPartialTicks));
         this.canpipe_smoothedThunderGradient = Mth.lerp(thunderDelta, this.canpipe_smoothedThunderGradient, mc.level.getThunderLevel(this.levelRenderState.worldPartialTicks));
 
-        if (p.shadows == null || !mc.level.dimensionType().hasSkyLight()) {
+        if (true || p.shadows == null || !mc.level.dimensionType().hasSkyLight()) {
             return;
         }
 
@@ -302,17 +303,15 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
     ) {
         Pipeline p = Pipelines.getCurrent();
 
-        // TODO
-        /*if (p != null) {
+        if (p != null) {
             final Framebuffer fb = p.shadowFramebufferOr(p.targets.solid());
 
-            RenderPassDescriptor.Builder descriptor = RenderPassDescriptor.builder(label);
-            for (var colorAttachment : fb.colorTextureViews) { descriptor.withColorAttachment(colorAttachment); }
-            descriptor.withDepthAttachment(fb.getDepthTextureView());
-            descriptor.withRenderArea(new RenderPass.RenderArea(0, 0, fb.width, fb.height));
+            var descriptor = RenderPassDescriptor.builder(fb.layout);
+            for (var colorAttachment : fb.colorTextureViews) { descriptor.withAttachment(colorAttachment); }
+            if (fb.getDepthTextureView() != null) { descriptor.withAttachment(fb.getDepthTextureView()); }
 
             return commandEncoder.createRenderPass(descriptor.build());
-        }*/
+        }
 
         return operation.call(commandEncoder, label, layout, colorTexture, clearColor, depthTexture, clearDepth);
     }

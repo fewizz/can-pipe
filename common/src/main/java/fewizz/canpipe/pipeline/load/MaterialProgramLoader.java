@@ -87,7 +87,10 @@ public class MaterialProgramLoader {
             vertexBindings.add(originalRenderPipeline.getVertexFormatBinding(0));
         }
         else {
-            throw new RuntimeException("Unexpected vertex format to replace: "+originalRenderPipeline.getVertexFormatBinding(0).toString());
+            if (!originalRenderPipeline.getVertexFormatBindings().isEmpty()) {
+                vertexBindings.add(originalRenderPipeline.getVertexFormatBinding(0));
+            }
+            // throw new RuntimeException("Unexpected vertex format to replace: "+originalRenderPipeline.getVertexFormatBinding(0).toString());
         }
 
         for (int bindingIndex = 1; bindingIndex < originalRenderPipeline.getVertexFormatBindings().size(); ++bindingIndex) {
@@ -143,6 +146,9 @@ public class MaterialProgramLoader {
                 renderPipelineBuilder.withBindGroupLayout(BindGroupLayouts.CHUNK_SECTION);
             }
             renderPipelineBuilder.withBindGroupLayout(BindGroupLayouts.TERRAIN_INFO);
+            renderPipelineBuilder.withShaderDefine("PER_FACE_INCREMENT", Integer.parseInt(originalRenderPipeline.getShaderDefines().values().get("PER_FACE_INCREMENT")));
+            renderPipelineBuilder.withShaderDefine("PER_BAKED_FACE_INCREMENT", Integer.parseInt(originalRenderPipeline.getShaderDefines().values().get("PER_BAKED_FACE_INCREMENT")));
+            renderPipelineBuilder.withShaderDefine("PER_BAKED_FACE_VERTEX_INCREMENT", Integer.parseInt(originalRenderPipeline.getShaderDefines().values().get("PER_BAKED_FACE_VERTEX_INCREMENT")));
         }
         else {
             renderPipelineBuilder.withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS);
@@ -262,9 +268,6 @@ public class MaterialProgramLoader {
 
         var pipelineBuilder = RenderSystem.getPipelineBuilder();
 
-        // ReferenceArrayList<BackendRenderPipeline.CreateInfo.Shader> shaderCreateInfos = new ReferenceArrayList<>();
-        // Object2IntOpenHashMap<String> uniformBindings = new Object2IntOpenHashMap<>();
-
         return CompletableFuture.supplyAsync(
             () -> {
                 var renderPipelineCreateInfo = ((PipelineBuilderExtended) pipelineBuilder).canpipe_generateBackendCreateInfo(
@@ -296,11 +299,14 @@ public class MaterialProgramLoader {
         String vertexSrcOriginal = getShaderSource.apply(vertexShaderLocation).get();
 
         boolean flatVertexColor = originalRenderPipeline == RenderPipelines.LEASH;
-        boolean hasTexturePos = attributeNames.contains(DefaultVertexFormat.UV0_SEMANTIC_NAME);
+        boolean hasPosition = attributeNames.contains(DefaultVertexFormat.POSITION_SEMANTIC_NAME);
+        boolean hasColor = attributeNames.contains(DefaultVertexFormat.COLOR_SEMANTIC_NAME);
+        boolean hasTexturePosition = attributeNames.contains(DefaultVertexFormat.UV0_SEMANTIC_NAME);
         boolean hasOverlayPos = attributeNames.contains(DefaultVertexFormat.UV1_SEMANTIC_NAME);
         boolean hasLightmapPos = attributeNames.contains(DefaultVertexFormat.UV2_SEMANTIC_NAME);
         boolean hasMaterialFlags = attributeNames.contains(CanPipe.VertexFormats.MATERIAL_FLAGS_ATTRIBUTE_NAME);
         boolean hasMaterialIndex = attributeNames.contains(CanPipe.VertexFormats.MATERIAL_INDEX_ATTRIBUTE_NAME);
+        boolean hasSpriteIndex = attributeNames.contains(CanPipe.VertexFormats.SPRITE_INDEX_ATTRIBUTE_NAME);
 
         StringBuilder materialsFunctionsSrc = new StringBuilder();
         StringBuilder materialsSwitchSrc = new StringBuilder();
@@ -368,9 +374,16 @@ public class MaterialProgramLoader {
         }
         vertexSrcBuilder.append("\n");
         vertexSrcBuilder.append("\n");
-        vertexSrcBuilder.append("layout(location = "+attributeNames.indexOf("Position")+") in vec3 in_vertex;  // Position\n");
-        vertexSrcBuilder.append("layout(location = "+attributeNames.indexOf("Color")+") in vec4 in_color;  // Color\n");
-        if (hasTexturePos) {
+
+        if (hasPosition) {
+            vertexSrcBuilder.append("#define CANPIPE_HAS_POSITION\n");
+            vertexSrcBuilder.append("layout(location = "+attributeNames.indexOf("Position")+") in vec3 in_vertex;  // Position\n");
+        }
+        if (hasColor) {
+            vertexSrcBuilder.append("#define CANPIPE_HAS_COLOR\n");
+            vertexSrcBuilder.append("layout(location = "+attributeNames.indexOf("Color")+") in vec4 in_color;  // Color\n");
+        }
+        if (hasTexturePosition) {
             vertexSrcBuilder.append("#define CANPIPE_HAS_TEXTURE_POS\n");
             vertexSrcBuilder.append("layout(location = "+attributeNames.indexOf("UV0")+") in vec2 in_uv;  // UV0\n");
         }
@@ -385,7 +398,8 @@ public class MaterialProgramLoader {
         if (terrainMultidraw) {
             vertexSrcBuilder.append(
                 "layout(location = "+attributeNames.indexOf("ChunkPosition")+") in ivec3 ChunkPosition;\n"+
-                "layout(location = "+attributeNames.indexOf("ChunkVisibility")+") in float ChunkVisibility;\n"
+                "layout(location = "+attributeNames.indexOf("ChunkVisibility")+") in float ChunkVisibility;\n"+
+                "layout(location = "+attributeNames.indexOf("BufferStartOffsets")+") in ivec2 BufferStartOffsets;\n"
             );
         }
         if (hasMaterialFlags) {
@@ -406,11 +420,10 @@ public class MaterialProgramLoader {
             "layout(location = "+attributeNames.indexOf("in_ao")+") in float in_ao;\n" :
             "const float in_ao = 1.0;\n"
         );
-        vertexSrcBuilder.append(
-            attributeNames.contains(CanPipe.VertexFormats.SPRITE_INDEX_ATTRIBUTE_NAME) ?
-            "layout(location = "+attributeNames.indexOf("in_spriteIndex")+") in int in_spriteIndex;\n" :
-            "const int in_spriteIndex = -1;\n"
-        );
+        if (hasSpriteIndex) {
+            vertexSrcBuilder.append("#define CANPIPE_HAS_SPRITE_INDEX\n");
+            vertexSrcBuilder.append("layout(location = "+attributeNames.indexOf("in_spriteIndex")+") in int in_spriteIndex;\n");
+        }
         vertexSrcBuilder.append(
             attributeNames.contains(CanPipe.VertexFormats.TANGENT_ATTRIBUTE_NAME) ?
             "layout(location = "+attributeNames.indexOf("in_tangent")+") in vec4 in_tangent;\n" :
@@ -429,28 +442,61 @@ public class MaterialProgramLoader {
 
         """
         );
+
+        if (terrain) {
+            vertexSrcBuilder.append(
+            """
+            #include can-pipe:shaders/terrain.glsl\n
+
+            uniform usamplerBuffer TerrainVertexBuffer;
+
+            """);
+
+        }
+
         vertexSrcBuilder.append(materialsFunctionsSrc);
         vertexSrcBuilder.append(vertexSrcOriginal);
         vertexSrcBuilder.append(
         """
 
         void main() {
-            frx_vertex = vec4(in_vertex, 1.0);
-
             #if defined CANPIPE_TERRAIN
+
+                VertexData vertexData = decodeVertex(TerrainVertexBuffer, BufferStartOffsets, gl_VertexIndex);
+
+                vec3 in_vertex = vertexData.position;
+
                 // Losing precision (could be part of `frx_modelToCamera`), but pipelines rely on this behaviour
-                frx_vertex.xyz += ChunkPosition;
+                in_vertex += ChunkPosition;
+
+                vec2 in_uv  = vertexData.UV0;
+                vec4 in_color = vertexData.color;
+
             #endif
 
-            canpipe_spriteIndex = in_spriteIndex;
+            frx_vertex = vec4(in_vertex, 1.0);
+
+            #if defined CANPIPE_HAS_COLOR || defined CANPIPE_TERRAIN
+                frx_vertexColor = canpipe_disableColorIndex == 0 ? in_color : vec4(1.0);
+            #else
+                frx_vertexColor = vec4(1.0);
+            #endif
+
+            #if defined CANPIPE_HAS_SPRITE_INDEX
+                canpipe_spriteIndex = in_spriteIndex;
+            #else
+                canpipe_spriteIndex = -1;
+            #endif
+
             #if defined CANPIPE_HAS_MATERIAL_INDEX
                 canpipe_materialIndex = in_materialIndex;
             #endif
+
             #if defined CANPIPE_HAS_MATERIAL_FLAGS
                 canpipe_materialFlags = in_materialFlags;
             #endif
 
-            #if defined CANPIPE_HAS_TEXTURE_POS
+            #if defined CANPIPE_HAS_TEXTURE_POS || defined CANPIPE_TERRAIN
                 if (
                     #if defined CANPIPE_TERRAIN
                         true
@@ -466,8 +512,6 @@ public class MaterialProgramLoader {
                     frx_texcoord = in_uv;
                 }
             #endif
-
-            frx_vertexColor = canpipe_disableColorIndex == 0 ? in_color : vec4(1.0);
 
             #if !defined DEPTH_PASS
                 frx_vertexNormal = in_normal;

@@ -14,6 +14,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 
 import fewizz.canpipe.CanPipe;
 import fewizz.canpipe.mixin.RenderPipelineBuilderAccessor;
@@ -64,6 +65,13 @@ public class MaterialProgramProvider implements Closeable {
 
             RenderPipeline renderPipeline = pipelineBuilder.build();
 
+            var layoutBuilder = RenderPassLayout.builder("XXXX");
+            var subpassBuilder = layoutBuilder.withSubpass("YYYY");
+            for (var colorAttachment : formats.getLeft()) { subpassBuilder.withColorAttachment(layoutBuilder.withAttachment(colorAttachment)); }
+            if (formats.getRight() != null) { subpassBuilder.withDepthAttachment(layoutBuilder.withAttachment(formats.getRight())); }
+
+            var layout = layoutBuilder.build();
+
             // Sorry for stutters here
             var pending = RenderSystem.getDevice().compilePipeline(new CompiledRenderPipeline.CreateInfo(
                 this.createInfo.name(),
@@ -77,7 +85,7 @@ public class MaterialProgramProvider implements Closeable {
                 this.createInfo.cull(),
                 renderPipeline.getColorTargetStates(),
                 this.createInfo.primitiveTopology(),
-                null  // TODO subpass
+                layout.subpass(0)
             ));
 
             return pending.finishCompile();  // and here

@@ -12,6 +12,7 @@ import org.joml.Vector4f;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 
@@ -27,6 +28,8 @@ public class Framebuffer extends RenderTarget {
     public final Vector4f[] colorTextureClearColors;
 
     public @Nullable final Double depthTextureClearDepth;
+
+    public final RenderPassLayout layout;  // TODO should not be here
 
     private boolean destroyed = true;
 
@@ -48,6 +51,14 @@ public class Framebuffer extends RenderTarget {
         this.depthTextureClearDepth = depthClearDepth;
 
         this.createBuffers(-1, -1);
+
+        var layoutBuilder = RenderPassLayout.builder("Framebuffer \""+name+"\"");
+        var subpassBuilder = layoutBuilder.withSubpass("Subpass");
+        for (var color : this.colorTextures) { subpassBuilder.withColorAttachment(layoutBuilder.withAttachment(color.getFormat())); }
+        if (this.depthTexture != null) { subpassBuilder.withDepthAttachment(layoutBuilder.withAttachment(this.depthTexture.getFormat())); }
+
+        this.layout = layoutBuilder.build();
+
     }
 
     @Override
