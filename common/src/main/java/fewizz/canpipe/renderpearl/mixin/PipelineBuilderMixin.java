@@ -16,6 +16,7 @@ import java.util.stream.Collectors;
 import org.apache.commons.lang3.function.TriConsumer;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.system.MemoryUtil;
+import org.lwjgl.util.spvc.Spvc;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -217,7 +218,10 @@ public abstract class PipelineBuilderMixin implements PipelineBuilderExtended {
             var fragmentInputsToIgnore = fragmentInputs.stream().filter(v -> !vertexOutputsByName.containsKey(v.name())).map(v -> v.name()).toList();
 
             Function<SpvModule.Reflection.InterfaceVariable, Integer> interfaceVarSlots = v -> {
-                int slots = 1;
+                int columns = Spvc.spvc_type_get_columns(((SpvModuleTypeHandleAccessor) v.type()).canpipe_getTypeHandle());
+
+                int slots = columns;
+
                 for (int d = 0; d < v.type().arrayDimensions(); ++d) {
                     slots *= v.type().arrayLength(d);
                 }
@@ -227,10 +231,11 @@ public abstract class PipelineBuilderMixin implements PipelineBuilderExtended {
             int location = 0;
 
             for (var commonVarName : commonVars) {
-                var v = vertexOutputsByName.get(commonVarName);
-                v.location(location);
-                fragmentInputsByName.get(commonVarName).location(location);
-                location += interfaceVarSlots.apply(v);
+                var vVertex = vertexOutputsByName.get(commonVarName);
+                var vFragment = fragmentInputsByName.get(commonVarName);
+                vVertex.location(location);
+                vFragment.location(location);
+                location += interfaceVarSlots.apply(vVertex);
             }
 
             int vertexLocation = location;
