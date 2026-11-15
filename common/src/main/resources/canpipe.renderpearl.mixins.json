@@ -28,7 +28,6 @@
         "PipelineBuilderMixin",
         "PipelineCacheMixin",
         "RenderPipelineBuilderMixin",
-        "RenderPipelineMixin",
         "RenderSystemAccessor",
         "VkCommandEncoderMixin",
         "VkDeviceAccessor",
