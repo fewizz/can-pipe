@@ -26,7 +26,6 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.commands.RenderPass;
@@ -95,10 +94,10 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
     @Shadow private void checkPoseStack(PoseStack poseStack) {}
     @Shadow private void submitEntities(PoseStack poseStack, LevelRenderState levelRenderState, SubmitNodeCollector output) {}
     @Shadow private void submitBlockEntities(PoseStack poseStack, LevelRenderState levelRenderState, SubmitNodeCollector submitNodeCollector) {}
-    @Shadow private void submitTransientBlocks(final PoseStack poseStack, final SubmitNodeCollector submitNodeCollector, final LevelRenderState levelRenderState) {}
-    @Shadow private void executeClassicTransparency(ChunkSectionsToRender chunkSectionsToRender, FeatureRenderDispatcher.PreparedFrame featureFrame, RenderPass renderPass) {}
-    @Shadow public ChunkSectionsToRender prepareChunkRendersIndirect(final Matrix4fc modelViewMatrix, final boolean respectTranslucentOrder) { return null; }
-    @Shadow public ChunkSectionsToRender prepareChunkRenders(final Matrix4fc modelViewMatrix, final boolean respectTranslucentOrder) { return null; }
+    @Shadow private void submitTransientBlocks(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, LevelRenderState levelRenderState) {}
+    @Shadow private void executeClassicTransparency(ChunkSectionsToRender chunkSectionsToRender, ChunkSectionsToRender.ImprovedFogTextures improvedFogTextures, FeatureRenderDispatcher.PreparedFrame featureFrame, RenderPass renderPass, boolean hasWaterMask) {}
+    @Shadow public ChunkSectionsToRender prepareChunkRendersIndirect(Matrix4fc modelViewMatrix, boolean respectTranslucentOrder) { return null; }
+    @Shadow public ChunkSectionsToRender prepareChunkRenders(Matrix4fc modelViewMatrix, boolean respectTranslucentOrder) { return null; }
 
     @Unique private int canpipe_currentShadowCascadeIdx = -1;
     @Unique private float canpipe_eyeBlockLight = 0.0F;
@@ -263,6 +262,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
                     renderPass,
                     RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST),
                     blockAtlas,
+                    false,
                     false
                 );
 
@@ -322,19 +322,26 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
             value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/LevelRenderer;executeClassicTransparency("+
                 "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;"+
+                "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender$ImprovedFogTextures;"+
                 "Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;"+
                 "Lcom/mojang/renderpearl/api/commands/RenderPass;"+
+                "Z"+
             ")V"
         )
     )
     void deferTranslucentTerrainRendering(
-        LevelRenderer instance, ChunkSectionsToRender chunkSectionsToRender, FeatureRenderDispatcher.PreparedFrame featureFrame, RenderPass renderPass,
+        LevelRenderer instance,
+        ChunkSectionsToRender chunkSectionsToRender,
+        ChunkSectionsToRender.ImprovedFogTextures improvedFogTextures,
+        FeatureRenderDispatcher.PreparedFrame featureFrame,
+        RenderPass renderPass,
+        boolean hasWaterMask,
         Operation<Void> operation
     ) {
         Pipeline p = Pipelines.getCurrent();
         if (p != null) return;
 
-        operation.call(instance, chunkSectionsToRender, featureFrame, renderPass);
+        operation.call(instance, chunkSectionsToRender, improvedFogTextures, featureFrame, renderPass, hasWaterMask);
     }
 
     @Inject(
@@ -349,7 +356,8 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
     void renderTranslucentTerrain(
         CallbackInfo ci,
         @Local ChunkSectionsToRender chunkSectionsToRender,
-        @Local FeatureRenderDispatcher.PreparedFrame featureFrame
+        @Local FeatureRenderDispatcher.PreparedFrame featureFrame,
+        @Local ChunkSectionsToRender.ImprovedFogTextures improvedFogTextures
     ) {
         Pipeline p = null; // TODO: Pipelines.getCurrent();
         if (p == null) return;
@@ -391,7 +399,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
             );
         }
 
-        this.executeClassicTransparency(chunkSectionsToRender, featureFrame, null /* no renderpass, see mixins below */);
+        this.executeClassicTransparency(chunkSectionsToRender, improvedFogTextures, featureFrame, null /* no renderpass, see mixins below */, featureFrame.hasAnyWaterMask());
     }
 
     @WrapOperation(
@@ -428,16 +436,18 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
             "Lcom/mojang/renderpearl/api/textures/GpuSampler;"+
             "Lcom/mojang/renderpearl/api/textures/GpuTextureView;"+
             "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender$ImprovedFogTextures;"+
-            "Z"+
+            "ZZ"+
         ")V")
     )
     void createRenderPassForTranslucentTerrain(
-        ChunkSectionsToRender instance, ChunkSectionLayerGroup group, RenderPass renderPass, GpuSampler sampler, GpuTextureView blockAtlas, ChunkSectionsToRender.@Nullable ImprovedFogTextures improvedFogTextures, boolean renderWireframeTerrain,
+        ChunkSectionsToRender instance,
+        ChunkSectionLayerGroup group, RenderPass renderPass, GpuSampler sampler, GpuTextureView blockAtlas,
+        ChunkSectionsToRender.@Nullable ImprovedFogTextures improvedFogTextures, boolean wireframe, boolean renderWireframeTerrain,
         Operation<Void> operation
     ) {
         Pipeline p = null; // TODO Pipelines.getCurrent();
         if (p == null) {
-            operation.call(instance, group, renderPass, sampler, blockAtlas, improvedFogTextures, renderWireframeTerrain);
+            operation.call(instance, group, renderPass, sampler, blockAtlas, improvedFogTextures, wireframe, renderWireframeTerrain);
             return;
         }
 
