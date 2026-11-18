@@ -37,12 +37,10 @@ public class ChunkSectionsToRenderIndirectMixin {
         RenderPipeline pipeline,
         RenderPassLayout.Subpass subpass,
         Operation<CompiledRenderPipeline> operation,
-        @Share("canpipe_originalRenderPipeline") LocalRef<RenderPipeline> canpipe_originalRenderPipeline,
         @Local ChunkSectionLayer layer
     ) {
         Pipeline p = Pipelines.getCurrent();
         if (p != null) {
-            canpipe_originalRenderPipeline.set(pipeline);
             MaterialProgramProvider provider = p.getMaterialProgramProvider(pipeline);
             if (provider != null) {
                 Framebuffer fb = p.shadowFramebufferOr(layer.translucent() ? p.targets.translucentTerrain() : p.targets.solid());
@@ -59,7 +57,6 @@ public class ChunkSectionsToRenderIndirectMixin {
     void onSetPipeline(
         CallbackInfo ci,
         @Local RenderPass renderPass,
-        @Share("canpipe_originalRenderPipeline") LocalRef<RenderPipeline> canpipe_originalRenderPipeline,
         @Local ChunkSectionLayer layer
     ) {
         Pipeline p = Pipelines.getCurrent();

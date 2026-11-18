@@ -49,9 +49,9 @@ public class PipelineLodader {
 
     private static final RenderPipeline[] RENDER_PIPELINES_TO_REPLACE = new RenderPipeline[] {
         // TODO
-        ChunkSectionLayer.SOLID.pipeline(true, false, false, false, null, false),
-        ChunkSectionLayer.CUTOUT.pipeline(true, false, false, false, null, false),
-        ChunkSectionLayer.TRANSLUCENT.pipeline(true, false, false, false, null, false)
+        ChunkSectionLayer.SOLID.pipeline(true, true, false, false, null, false),
+        ChunkSectionLayer.CUTOUT.pipeline(true, true, false, false, null, false),
+        ChunkSectionLayer.TRANSLUCENT.pipeline(true, true, false, false, null, false)
         /*RenderPipelines.SOLID_BLOCK, RenderPipelines.SOLID_TERRAIN, RenderPipelines.SOLID_TERRAIN_MULTIDRAW,
         RenderPipelines.CUTOUT_BLOCK, RenderPipelines.CUTOUT_TERRAIN, RenderPipelines.CUTOUT_TERRAIN_MULTIDRAW,
         RenderPipelines.TRANSLUCENT_BLOCK, RenderPipelines.TRANSLUCENT_TERRAIN, RenderPipelines.TRANSLUCENT_TERRAIN_MULTIDRAW,

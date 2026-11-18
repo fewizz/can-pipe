@@ -244,10 +244,12 @@ public class Uniforms {
                 Iterable<TagKey<Fluid>> fluidTags = () -> fluidState.tags().iterator();
                 for (var tag : fluidTags) {
                     result |= 1 << 0;  // frx_cameraInFluid
-                    if (tag.equals(FluidTags.WATER)) {
+                    @SuppressWarnings("deprecation") var water = FluidTags.WATER;
+                    @SuppressWarnings("deprecation") var lava = FluidTags.LAVA;
+                    if (tag.equals(water)) {
                         result |= 1 << 1;
                     }
-                    if (tag.equals(FluidTags.LAVA)) {
+                    if (tag.equals(lava)) {
                         result |= 1 << 2;
                     }
                 }
@@ -321,10 +323,12 @@ public class Uniforms {
                 -> mc.level.getFluidState(bp).tags().iterator();
             for (var tag : fluidTags) {
                 result |= 1 << 0;  // frx_playerEyeInFluid
-                if (tag.equals(FluidTags.WATER)) {
+                @SuppressWarnings("deprecation") var water = FluidTags.WATER;
+                @SuppressWarnings("deprecation") var lava = FluidTags.LAVA;
+                if (tag.equals(water)) {
                     result |= 1 << 1;
                 }
-                if (tag.equals(FluidTags.LAVA)) {
+                if (tag.equals(lava)) {
                     result |= 1 << 2;
                 }
             }

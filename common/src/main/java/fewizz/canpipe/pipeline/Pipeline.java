@@ -14,6 +14,7 @@ import org.joml.Vector3f;
 import org.joml.Vector4fc;
 import org.jspecify.annotations.Nullable;
 
+import com.mojang.blaze3d.pipeline.PipelineCache;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.ShaderSource;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -22,9 +23,11 @@ import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
+import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
@@ -34,6 +37,9 @@ import fewizz.canpipe.Uniforms;
 import fewizz.canpipe.mixininterface.GameRendererExtended;
 import fewizz.canpipe.mixininterface.LevelRendererExtended;
 import fewizz.canpipe.mixininterface.TextureAtlasExtended;
+import fewizz.canpipe.renderpearl.PipelineCacheExtended;
+import fewizz.canpipe.renderpearl.mixin.PipelineCacheAccessor;
+import fewizz.canpipe.renderpearl.mixin.RenderSystemAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderDefines;
 import net.minecraft.client.renderer.ShaderManager;
@@ -323,31 +329,30 @@ public class Pipeline implements AutoCloseable {
         return cascade >= 0 ? this.shadows.framebuffers.get(cascade) : or;
     }
 
-    public CompiledRenderPipeline onRenderPassSetPipeline(RenderPipeline pipeline, List<GpuTextureView> colorAttachments) {
-        // if (!pipeline.getLocation().getNamespace().equals("minecraft")) { return null; }
-
-        return null;  // TODO
-
-        /*boolean patchDepth = !this.settings.awareOfDepthRangeChanges;
+    public CompiledRenderPipeline onRenderPassSetPipeline(RenderPipeline pipeline, List<GpuTextureView> attachmentTextureViews, RenderPassLayout.Subpass subpass) {
+        boolean patchDepth = !this.settings.awareOfDepthRangeChanges;
         boolean patchAttachment = (
-            colorAttachments.size() != pipeline.getColorTargetStates().size() ||
-            (!colorAttachments.isEmpty() && colorAttachments.getFirst().textureView().texture().getFormat() != GpuFormat.RGBA8_UNORM)
+            subpass.colorAttachments().size() != pipeline.getColorTargetStates().size() ||
+            (!subpass.colorAttachments().isEmpty() && attachmentTextureViews.get(subpass.colorAttachments().getFirst()).texture().getFormat() != GpuFormat.RGBA8_UNORM)
         );
 
         if (!patchAttachment && !patchDepth) { return null; }
 
-        var colorFormats = colorAttachments.stream().map(a -> a.textureView().texture().getFormat()).toList();
+        List<GpuFormat> colorFormats = subpass.colorAttachments().intStream()
+            .mapToObj((int colorAttachmentIdx) -> attachmentTextureViews.get(colorAttachmentIdx).texture().getFormat()).toList();
 
         return this.replacedRenderPipelines.computeIfAbsent(Pair.of(colorFormats, pipeline), _key -> {
             List<ColorTargetState> colorTargets = pipeline.getColorTargetStates();
             if (patchAttachment) {
                 colorTargets = new ArrayList<>();
-                for (int idx = 0; idx < colorAttachments.size(); ++idx) {
-                    var attachment  = colorAttachments.get(idx);
-                    var format = attachment.textureView().texture().getFormat();
+                for (int colorAttachmentIdx = 0; colorAttachmentIdx < subpass.colorAttachments().size(); ++colorAttachmentIdx) {
+                    var attachmentIdx = subpass.colorAttachments().getByte(colorAttachmentIdx);
+
+                    var colorAttachmentTextureView  = attachmentTextureViews.get(attachmentIdx);
+                    var format = colorAttachmentTextureView.texture().getFormat();
                     boolean blend = CanPipe.textureFormatSupportsBlend(format);
                     var colorTargetState = pipeline.getColorTargetStates().get(
-                        idx < pipeline.getColorTargetStates().size() ? idx : 0  // questionable
+                        colorAttachmentIdx < pipeline.getColorTargetStates().size() ? colorAttachmentIdx : 0  // questionable
                     );
                     colorTargets.add(new ColorTargetState(
                         blend ? colorTargetState.blendFunction() : Optional.empty(),
@@ -365,10 +370,6 @@ public class Pipeline implements AutoCloseable {
                     -depthState.depthBiasConstant()
                 );
             }
-
-            Minecraft mc = Minecraft.getInstance();
-            Map<Pair<Identifier, ShaderType>, String> shaderSources = new HashMap<>();
-            Map<Identifier, ShaderSource.CachedIncludeSource> includeSourcesBuilder = new HashMap<>();
 
             var defines = pipeline.getShaderDefines();
             if (patchDepth) {
@@ -389,51 +390,21 @@ public class Pipeline implements AutoCloseable {
                 pipeline.pushConstantSize()
             ) {};
 
-            for (Entry<Identifier, Resource> entry : mc.getResourceManager().listResources("shaders", p -> true).entrySet()) {
-                Identifier location = entry.getKey();
-                ShaderType shaderType = ShaderType.byLocation(location);
-                Resource resource = entry.getValue();
-
-                try {
-                    if (shaderType != null) {
-                        String contents = resource.readAllAsString();
-                        Identifier id = shaderType.idConverter().fileToId(location);
-                        shaderSources.put(Pair.of(id, shaderType), contents);
-                    }
-                    else if (ShaderManager.SHADER_INCLUDE_CONVERTER.matches(location)) {
-                        String contents = resource.readAllAsString();
-                        Identifier id = ShaderManager.SHADER_INCLUDE_CONVERTER.fileToId(location).withSuffix(ShaderManager.SHADER_INCLUDE_EXTENSION);
-                        includeSourcesBuilder.put(id, ShaderSource.CachedIncludeSource.create(id, contents));
-                    }
-                }
-                catch (IOException e) {
-                    throw new RuntimeException(e);
-                }
+            if (colorTargets.size() != subpass.colorAttachments().size()) {
+                throw new RuntimeException("size of colorTargets ("+colorTargets.size()+") != size of subpass.colorAttachments ("+subpass.colorAttachments().size()+")");
             }
 
-            var device = RenderSystem.getDevice();
-            return device.compilePipeline(
+            // GpuDevice device = RenderSystem.getDevice();
+            PipelineCache pipelineCache = RenderSystemAccessor.canpipe_getCurrentPipelineCache();
+            ShaderSource shaderSource = ((PipelineCacheAccessor) pipelineCache).canpipe_getShaderSource();
+
+            return RenderSystem.getPipelineBuilder().compilePipeline(
                 newRenderPipeline,
-                new ShaderSource() {
-
-                    @Override
-                    public @Nullable String getShader(Identifier id, ShaderType type) {
-                        return shaderSources.get(Pair.of(id, type));
-                    }
-
-                    @Override
-                    public @Nullable CachedIncludeSource getInclude(Identifier id) {
-                        return includeSourcesBuilder.get(id);
-                    }
-
-                    @Override
-                    public void close() {
-                    }
-
-                },
-                Runnable::run  // TODO?
+                subpass,
+                shaderSource,
+                Runnable::run
             ).join().finishCompile();
-        });*/
+        });
     }
 
 }

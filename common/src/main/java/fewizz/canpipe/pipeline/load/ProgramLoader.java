@@ -172,8 +172,8 @@ public class ProgramLoader {
 
         var pipelineBuilder = RenderSystem.getPipelineBuilder();
 
-        var renderPassLayoutBuilder = RenderPassLayout.builder("XXX");
-        var subpass = renderPassLayoutBuilder.withSubpass("YYY");
+        var renderPassLayoutBuilder = RenderPassLayout.builder(name);
+        var subpass = renderPassLayoutBuilder.withSubpass("Subpass");
 
         for (var colorTexture : framebuffer.colorTextures) {
             var attachment = renderPassLayoutBuilder.withAttachment(colorTexture.getFormat());

@@ -77,7 +77,7 @@ public class PassLoader {
 
         var futureCompiledRenderPipeline = getOrLoadProgram.apply(programName, framebuffer);
 
-        var layoutBuilder = RenderPassLayout.builder("XXX");
+        var layoutBuilder = RenderPassLayout.builder(passName);
         var subpass = layoutBuilder.withSubpass("");
         for (var colorAttachment : framebuffer.colorTextures) {
             subpass.withColorAttachment(layoutBuilder.withAttachment(colorAttachment.getFormat()));

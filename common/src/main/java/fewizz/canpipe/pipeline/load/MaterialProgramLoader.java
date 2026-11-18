@@ -383,9 +383,15 @@ public class MaterialProgramLoader {
             vertexSrcBuilder.append("#define CANPIPE_HAS_COLOR\n");
             vertexSrcBuilder.append("layout(location = "+attributeNames.indexOf("Color")+") in vec4 in_color;  // Color\n");
         }
+        else if (terrain) {
+            vertexSrcBuilder.append("#define CANPIPE_HAS_COLOR\n");
+        }
         if (hasTexturePosition) {
             vertexSrcBuilder.append("#define CANPIPE_HAS_TEXTURE_POS\n");
             vertexSrcBuilder.append("layout(location = "+attributeNames.indexOf("UV0")+") in vec2 in_uv;  // UV0\n");
+        }
+        else if (terrain) {
+            vertexSrcBuilder.append("#define CANPIPE_HAS_TEXTURE_POS\n");
         }
         if (hasOverlayPos) {
             vertexSrcBuilder.append("#define CANPIPE_HAS_OVERLAY_POS\n");
@@ -476,7 +482,7 @@ public class MaterialProgramLoader {
 
             frx_vertex = vec4(in_vertex, 1.0);
 
-            #if defined CANPIPE_HAS_COLOR || defined CANPIPE_TERRAIN
+            #if defined CANPIPE_HAS_COLOR
                 frx_vertexColor = canpipe_disableColorIndex == 0 ? in_color : vec4(1.0);
             #else
                 frx_vertexColor = vec4(1.0);
@@ -496,21 +502,27 @@ public class MaterialProgramLoader {
                 canpipe_materialFlags = in_materialFlags;
             #endif
 
-            #if defined CANPIPE_HAS_TEXTURE_POS || defined CANPIPE_TERRAIN
-                if (
-                    #if defined CANPIPE_TERRAIN
-                        true
-                    #else
-                        canpipe_spriteIndex != -1
-                    #endif
-                ) {
-                    canpipe_spriteExtents = texelFetch(canpipe_spritesExtents, canpipe_spriteIndex);
-                    frx_texcoord = frx_normalizeMappedUV(in_uv);
-                }
-                else {
-                    canpipe_spriteExtents = vec4(0.0, 0.0, 1.0, 1.0);
-                    frx_texcoord = in_uv;
-                }
+            #if defined CANPIPE_HAS_TEXTURE_POS
+                #if defined CANPIPE_HAS_SPRITE_INDEX
+                    if (
+                        #if defined CANPIPE_TERRAIN
+                            true
+                        #else
+                            canpipe_spriteIndex != -1
+                        #endif
+                    ) {
+                        canpipe_spriteExtents = texelFetch(canpipe_spritesExtents, canpipe_spriteIndex);
+                        frx_texcoord = frx_normalizeMappedUV(in_uv);
+                    }
+                    else {
+                        canpipe_spriteExtents = vec4(0.0, 0.0, 1.0, 1.0);
+                        frx_texcoord = in_uv;
+                    }
+                #else
+                    {
+                        frx_texcoord = in_uv;
+                    }
+                #endif
             #endif
 
             #if !defined DEPTH_PASS
@@ -685,7 +697,7 @@ public class MaterialProgramLoader {
         if (flatVertexColor) {
             fragmentSrcBuilder.append("#define CANPIPE_FLAT_VERTEX_COLOR\n");
         }
-        if (hasTexturePos) {
+        if (hasTexturePos || terrain) {
             fragmentSrcBuilder.append("#define CANPIPE_HAS_TEXTURE_POS\n");
         }
         if (hasOverlayPos) {
