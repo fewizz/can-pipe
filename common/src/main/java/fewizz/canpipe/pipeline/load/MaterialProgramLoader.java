@@ -2,7 +2,6 @@ package fewizz.canpipe.pipeline.load;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -23,23 +22,18 @@ import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.api.pipeline.UniformType;
-import com.mojang.renderpearl.backend.api.BackendRenderPipeline;
 
 import fewizz.canpipe.CanPipe;
 import fewizz.canpipe.Uniforms;
 import fewizz.canpipe.material.Material;
-import fewizz.canpipe.material.MaterialMaps;
 import fewizz.canpipe.pipeline.MaterialProgramProvider;
 import fewizz.canpipe.pipeline.OptionGroup;
 import fewizz.canpipe.pipeline.Pipeline;
+import fewizz.canpipe.pipeline.Pipeline.MaterialProgram;
 import fewizz.canpipe.renderpearl.PipelineBuilderExtended;
 import fewizz.canpipe.renderpearl.RenderPipelineBuilderExtended;
-import fewizz.canpipe.renderpearl.mixin.FrontendGpuDeviceAccessor;
 import fewizz.canpipe.util.SimpleShaderSource;
-import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
 import net.minecraft.client.renderer.BindGroupLayouts;
-import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
@@ -58,11 +52,9 @@ public class MaterialProgramLoader {
         Pipeline.Settings settings,
         boolean shadow,
         Pipeline.Shadows shadows,
-        Identifier vertexShaderLocation,
-        Identifier fragmentShaderLocation,
+        MaterialProgram materialProgram,
         Map<Identifier, OptionGroup> options,
         Map<OptionGroup.Element<?>, Object> appliedOptions,
-        List<String> samplers,
         Function<Identifier, Optional<String>> getShaderSource
     ) {
 
@@ -105,8 +97,8 @@ public class MaterialProgramLoader {
         {
             renderPipelineBuilder
                 .withLocation(location)
-                .withVertexShader(vertexShaderLocation)
-                .withFragmentShader(fragmentShaderLocation)
+                .withVertexShader(materialProgram.vertexShaderLocation())
+                .withFragmentShader(materialProgram.fragmentShaderLocation())
                 .withPolygonMode(originalRenderPipeline.getPolygonMode())
                 .withCull(!shadow && originalRenderPipeline.isCull())
                 .withPrimitiveTopology(originalRenderPipeline.getPrimitiveTopology());
@@ -186,7 +178,7 @@ public class MaterialProgramLoader {
             bindGroupLayoutBuilder.withUniform(externalUboName, UniformType.UNIFORM_BUFFER);
         }
 
-        for (String sampler : samplers) {
+        for (String sampler : materialProgram.samplers()) {
             bindGroupLayoutBuilder.withUniform(sampler, UniformType.COMBINED_IMAGE_SAMPLER);
         }
         renderPipelineBuilder.withBindGroupLayout(bindGroupLayoutBuilder.build());
@@ -244,8 +236,8 @@ public class MaterialProgramLoader {
             return src;
         };
 
-        String vertexSrc = getVertexSrc(vertexShaderLocation, getShaderSource, attributeNames, originalRenderPipeline, materials, shadow, terrain, terrainMultidraw, settings.enablePBR());
-        String fragmentSrc = getFragmentSrc(fragmentShaderLocation, getShaderSource, attributeNames, originalRenderPipeline, materials, shadow, terrain, terrainMultidraw, settings.enablePBR());
+        String vertexSrc = getVertexSrc(materialProgram.vertexShaderLocation(), getShaderSource, attributeNames, originalRenderPipeline, materials, shadow, terrain, terrainMultidraw, settings.enablePBR());
+        String fragmentSrc = getFragmentSrc(materialProgram.fragmentShaderLocation(), getShaderSource, attributeNames, originalRenderPipeline, materials, shadow, terrain, terrainMultidraw, settings.enablePBR());
 
         if (!settings.awareOfDepthRangeChanges() && RenderSystem.getDevice().getDeviceInfo().isZZeroToOne()) {
             renderPipelineBuilder.withShaderDefine("CANPIPE_CLIP_DEPTH_RANGE_PATCH");
@@ -261,7 +253,10 @@ public class MaterialProgramLoader {
             getShaderSource, Optional.ofNullable(shadows != null ? shadows.shadowMapSize() : null), postprocess, settings.awareOfDepthRangeChanges()
         );
 
-        var shaderSource = new SimpleShaderSource(vertexShaderLocation, vertexSrcProcessed, fragmentShaderLocation, fragmentSrcProcessed);
+        var shaderSource = new SimpleShaderSource(
+            materialProgram.vertexShaderLocation(), vertexSrcProcessed,
+            materialProgram.fragmentShaderLocation(), fragmentSrcProcessed
+        );
 
 
         RenderPipeline exampleRenderPipeline = renderPipelineBuilder.build();

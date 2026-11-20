@@ -1,17 +1,14 @@
 package fewizz.canpipe.pipeline;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
 import java.util.Optional;
 
 import org.apache.commons.lang3.mutable.MutableObject;
 import org.apache.commons.lang3.tuple.Pair;
 import org.joml.Vector3f;
-import org.joml.Vector4fc;
 import org.jspecify.annotations.Nullable;
 
 import com.mojang.blaze3d.pipeline.PipelineCache;
@@ -22,13 +19,10 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
-import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
-import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 
@@ -37,16 +31,13 @@ import fewizz.canpipe.Uniforms;
 import fewizz.canpipe.mixininterface.GameRendererExtended;
 import fewizz.canpipe.mixininterface.LevelRendererExtended;
 import fewizz.canpipe.mixininterface.TextureAtlasExtended;
-import fewizz.canpipe.renderpearl.PipelineCacheExtended;
 import fewizz.canpipe.renderpearl.mixin.PipelineCacheAccessor;
 import fewizz.canpipe.renderpearl.mixin.RenderSystemAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderDefines;
-import net.minecraft.client.renderer.ShaderManager;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.util.profiling.Profiler;
 import net.minecraft.world.level.Level;
 
@@ -63,6 +54,21 @@ public class Pipeline implements AutoCloseable {
         Framebuffer clouds
     ) {}
 
+    public static record MaterialProgram(
+        Map<RenderPipeline, MaterialProgramProvider> providers,
+        List<String> samplers,
+        Map<String, Texture> samplerTextures,
+        Identifier vertexShaderLocation,
+        Identifier fragmentShaderLocation
+    ) implements AutoCloseable {
+
+        @Override
+        public void close() {
+            this.providers.values().forEach(MaterialProgramProvider::close);
+        }
+
+    }
+
     public static record FabulousTargets(
         Framebuffer translucentTerrain,
         Framebuffer translucentItemEntity,
@@ -72,7 +78,7 @@ public class Pipeline implements AutoCloseable {
     ) {}
 
     public static record Shadows(
-        Map<RenderPipeline, MaterialProgramProvider> materialProgramProviders,
+        MaterialProgram materialProgram,
         List<Framebuffer> framebuffers,
         List<Integer> cascadeRadii,  // for cascades 1-3, cascade 0 has max radius (render distance)
         float offsetSlopeFactor,
@@ -80,10 +86,15 @@ public class Pipeline implements AutoCloseable {
         boolean supportForwardRender,  // isn't used in canvas
         boolean allowEntities,
         boolean allowParticles  // isn't used in canvas
-    ) {
+    ) implements AutoCloseable {
 
         public int shadowMapSize() {
             return this.framebuffers.get(0).getDepthTexture().getWidth(0);
+        }
+
+        @Override
+        public void close() {
+            this.materialProgram.close();
         }
 
     }
@@ -125,9 +136,7 @@ public class Pipeline implements AutoCloseable {
     public final Targets targets;
     public final @Nullable FabulousTargets fabulousTargets;
     public final @Nullable Shadows shadows;
-
-    private final Map<RenderPipeline, MaterialProgramProvider> materialProgramProviders;
-    private final Map<String, Texture> materialProgramSamplerTextures;
+    public final MaterialProgram materialProgram;
 
     private final Map<Pair<String, Pair<List<GpuFormat>, GpuFormat>>, CompiledRenderPipeline> programs;
     private final Map<String, Texture> textures;
@@ -144,10 +153,9 @@ public class Pipeline implements AutoCloseable {
         Pipeline.Shadows shadows,
         Pipeline.Targets targets,
         Pipeline.FabulousTargets fabulousTargets,
+        MaterialProgram materialProgram,
         Map<String, Texture> textures,
         Map<String, Framebuffer> framebuffers,
-        Map<RenderPipeline, MaterialProgramProvider> materialProgramProviders,
-        Map<String, Texture> materialProgramSamplerTextures,
         Map<Pair<String, Pair<List<GpuFormat>, GpuFormat>>, CompiledRenderPipeline> programs
     ) {
         this.location = location;
@@ -157,11 +165,10 @@ public class Pipeline implements AutoCloseable {
         this.shadows = shadows;
         this.targets = targets;
         this.fabulousTargets = fabulousTargets;
+        this.materialProgram = materialProgram;
 
         this.textures = textures;
         this.framebuffers = framebuffers;
-        this.materialProgramProviders = materialProgramProviders;
-        this.materialProgramSamplerTextures = materialProgramSamplerTextures;
         this.programs = programs;
     }
 
@@ -175,10 +182,10 @@ public class Pipeline implements AutoCloseable {
         this.programs.values().stream().forEach(CompiledRenderPipeline::close);
 
         this.replacedRenderPipelines.values().forEach(CompiledRenderPipeline::close);
-        this.materialProgramProviders.values().forEach(MaterialProgramProvider::close);
+        this.materialProgram.close();
 
         if (this.shadows != null) {
-            this.shadows.materialProgramProviders.values().forEach(MaterialProgramProvider::close);
+            this.shadows.close();
         }
     }
 
@@ -239,10 +246,10 @@ public class Pipeline implements AutoCloseable {
         Minecraft mc = Minecraft.getInstance();
 
         if (this.shadows != null && ((LevelRendererExtended) mc.levelRenderer).canpipe_getCurrentShadowCascadeIdx() >= 0) {
-            return this.shadows.materialProgramProviders().get(renderPipeline);
+            return this.shadows.materialProgram.providers.get(renderPipeline);
         }
         else {
-            return this.materialProgramProviders.get(renderPipeline);
+            return this.materialProgram.providers.get(renderPipeline);
         }
     }
 
@@ -272,6 +279,8 @@ public class Pipeline implements AutoCloseable {
         GameRendererExtended gre = (GameRendererExtended) Minecraft.getInstance().gameRenderer;
         LevelRendererExtended lre = (LevelRendererExtended) Minecraft.getInstance().levelRenderer;
 
+        boolean renderingShadows = lre.canpipe_getCurrentShadowCascadeIdx() >= 0;
+
         Uniforms.setRenderPassFREXUniforms(renderPass);
 
         renderPass.setUniform("canpipe_ub_origin_type", CanPipe.get0to3UBOBuffers()[gre.canpipe_getOriginType()]);
@@ -300,7 +309,7 @@ public class Pipeline implements AutoCloseable {
             renderPass.setUniform("Sampler2", Minecraft.getInstance().gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
         }
 
-        for (var e : this.materialProgramSamplerTextures.entrySet()) {
+        for (var e : (!renderingShadows ? this.materialProgram : this.shadows.materialProgram).samplerTextures.entrySet()) {
             Texture texture = e.getValue();
             renderPass.setUniform(e.getKey(), texture.getTextureView(), texture.getSampler());
         }
