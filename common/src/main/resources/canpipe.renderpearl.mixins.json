@@ -28,6 +28,7 @@
         "PipelineBuilderMixin",
         "PipelineCacheAccessor",
         "PipelineCacheMixin",
+        "PipelineValidatorMixin",
         "RenderPipelineBuilderMixin",
         "RenderSystemAccessor",
         "SpvModuleTypeHandleAccessor",

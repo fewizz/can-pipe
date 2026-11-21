@@ -58,7 +58,7 @@ public abstract class PipelineBuilderMixin implements PipelineBuilderExtended {
     @Shadow abstract public CompiledRenderPipeline.Pending compilePipeline(RenderPipeline pipeline, RenderPassLayout.Subpass subpass, ShaderSource shaderSource);
     @Shadow private CompiledRenderPipeline.CreateInfo generateBackendCreateInfo(RenderPipeline pipeline, RenderPassLayout.Subpass subpass, ShaderSource shaderSource) { return null; }
 
-    @Unique private ThreadLocal<ExtraPipelineBuilderOptions> canpipe_extraOptions = new ThreadLocal<>();
+    @Unique private final ThreadLocal<ExtraPipelineBuilderOptions> canpipe_extraOptions = new ThreadLocal<>();
 
     @Override
     public CompiledRenderPipeline.Pending canpipe_compilePipeline(
@@ -95,7 +95,7 @@ public abstract class PipelineBuilderMixin implements PipelineBuilderExtended {
             target = "Lcom/mojang/renderpearl/api/pipeline/SpvModule$Reflection;descriptors()Ljava/util/List;"
         )
     )
-    List<SpvModule.Reflection.Descriptor> handleUndefinedUniform(
+    List<SpvModule.Reflection.Descriptor> handleUndefinedUniforms(
         List<SpvModule.Reflection.Descriptor> result,
         @Local(name = "pipeline") RenderPipeline pipeline,
         @Local Map<String, BindGroupLayout.UniformDescription> pipelineUniformsByName,
@@ -106,6 +106,7 @@ public abstract class PipelineBuilderMixin implements PipelineBuilderExtended {
             result = result.stream().filter(d -> {
                 if (!pipelineUniformsByName.containsKey(d.name())) {
                     extraOptions.canpipe_onUnhandledUniform().accept(pipeline.getLocation(), shader.name(), d);
+                    d.binding(-1);
                     return false;
                 }
                 return true;
