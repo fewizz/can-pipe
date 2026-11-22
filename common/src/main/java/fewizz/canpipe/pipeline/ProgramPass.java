@@ -13,12 +13,9 @@ import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
-import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
-import com.mojang.renderpearl.api.pipeline.UniformType;
 import com.mojang.renderpearl.api.textures.FilterMode;
-import com.mojang.renderpearl.frontend.FrontendRenderPipeline;
 
 import fewizz.canpipe.CanPipe;
 import fewizz.canpipe.UniformBufferStruct;
@@ -32,7 +29,7 @@ import net.minecraft.resources.Identifier;
 public class ProgramPass extends Pass {
 
     private final Framebuffer framebuffer;
-    private final FrontendRenderPipeline compiledRenderPipeline;
+    private final Program program;
     // Textures (specified in "samplers": ["X", "Y"]) may not exist,
     // and that's ok if program doesn't actually use them
     private final List<Texture> textures;
@@ -49,7 +46,7 @@ public class ProgramPass extends Pass {
 
     public ProgramPass(
         Identifier id, Framebuffer framebuffer,
-        CompiledRenderPipeline compiledRenderPipeline,
+        Program program,
         RenderPassLayout renderPassLayout,
         List<Optional<Texture>> samplerTextures,
         Vector2i extent, int lod, int layer
@@ -57,20 +54,16 @@ public class ProgramPass extends Pass {
         super(id);
 
         this.textures = new ArrayList<>();
-        this.compiledRenderPipeline = (FrontendRenderPipeline) compiledRenderPipeline;
+        this.program = program;
 
-        var samplers = this.compiledRenderPipeline.uniforms().stream()
-            .filter(u -> u.type() == UniformType.COMBINED_IMAGE_SAMPLER)
-            .toList();
-
-        if (samplers.size() > samplerTextures.size()) {
-            CanPipe.LOGGER.warn("Program \""+this.compiledRenderPipeline.name()+"\" has more samplers than textures provided by pass \""+id+"\"");
+        if (this.program.samplers().size() > samplerTextures.size()) {
+            CanPipe.LOGGER.warn("Program \""+this.program.name()+"\" has more samplers than textures provided by pass \""+id+"\"");
         }
-        if (samplers.size() < samplerTextures.size()) {
-            CanPipe.LOGGER.warn("Program \""+this.compiledRenderPipeline.name()+"\" has less samplers than textures provided by pass \""+id+"\"");
+        if (this.program.samplers().size() < samplerTextures.size()) {
+            CanPipe.LOGGER.warn("Program \""+this.program.name()+"\" has less samplers than textures provided by pass \""+id+"\"");
         }
-        for (int i = 0; i < Math.min(samplers.size(), samplerTextures.size()); ++i) {
-            String sampler = samplers.get(i).name();
+        for (int i = 0; i < Math.min(this.program.samplers().size(), samplerTextures.size()); ++i) {
+            String sampler = this.program.samplers().get(i);
             var samplerTexture = samplerTextures.get(i).orElseGet(() -> {
                 CanPipe.LOGGER.warn("Couldn't find texture for sampler \""+sampler +"\", using \"white\" texture instead");
                 /*return new AbstractTexture() {{
@@ -138,14 +131,10 @@ public class ProgramPass extends Pass {
             // descriptorBuilder.withRenderArea(new RenderPass.RenderArea(0, 0, w, h));
 
             try (RenderPass renderPass = commandEncoder.createRenderPass(descriptorBuilder.build())) {
-                renderPass.setPipeline(this.compiledRenderPipeline);
+                renderPass.setPipeline(this.program.compiledRenderPipeline());
 
-                List<CompiledRenderPipeline.CreateInfo.Uniform> samplers = this.compiledRenderPipeline.uniforms().stream()
-                    .filter(u -> u.type() == UniformType.COMBINED_IMAGE_SAMPLER)
-                    .toList();
-
-                for (int i = 0; i < Math.min(samplers.size(), this.textures.size()); ++i) {
-                    String sampler = samplers.get(i).name();
+                for (int i = 0; i < Math.min(this.program.samplers().size(), this.textures.size()); ++i) {
+                    String sampler = this.program.samplers().get(i);
                     var t = this.textures.get(i);
                     renderPass.setUniform(sampler, t.getTextureView(), t.getSampler());
                 }
@@ -160,7 +149,7 @@ public class ProgramPass extends Pass {
                 renderPass.drawIndexed(6, 1, 0, 0, 0);
             }
         } catch (Exception e) {
-            throw new RuntimeException("Couldn't apply program pass \""+this.id+"\" with render pipeline \""+this.compiledRenderPipeline.name()+"\"", e);
+            throw new RuntimeException("Couldn't apply program pass \""+this.id+"\" with render pipeline \""+this.program.renderPipeline().getLocation()+"\"", e);
         }
     }
 
