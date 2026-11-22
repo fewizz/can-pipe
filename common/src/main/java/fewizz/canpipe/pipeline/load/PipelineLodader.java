@@ -27,13 +27,12 @@ import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import blue.endless.jankson.JsonObject;
 import fewizz.canpipe.CanPipe;
 import fewizz.canpipe.pipeline.Framebuffer;
-import fewizz.canpipe.pipeline.MaterialProgramProvider;
 import fewizz.canpipe.pipeline.OptionGroup;
 import fewizz.canpipe.pipeline.Pass;
 import fewizz.canpipe.pipeline.Pipeline;
+import fewizz.canpipe.pipeline.Pipeline.MaterialProgram;
 import fewizz.canpipe.pipeline.RawPipeline;
 import fewizz.canpipe.pipeline.Texture;
-import fewizz.canpipe.pipeline.Pipeline.MaterialProgram;
 import fewizz.canpipe.renderpearl.GpuTextureViewExtended;
 import fewizz.canpipe.util.JanksonUtils;
 import fewizz.canpipe.util.MoonPhasesTexture;
@@ -335,7 +334,9 @@ public class PipelineLodader {
 
             programs.values().stream().forEach(CompiledRenderPipeline::close);
 
-            materialProgram.providers().values().forEach(MaterialProgramProvider::close);
+            if (materialProgram != null) {
+                materialProgram.close();
+            }
 
             if (shadows != null) {
                 shadows.close();

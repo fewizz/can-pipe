@@ -569,19 +569,13 @@ public class MaterialProgramLoader {
             materialsSwitchSrc.append("    }\n");
         }
 
-        Float alphaCutout = null;
         var alphaCutoutValueStr = originalRenderPipeline.getShaderDefines().values().get("ALPHA_CUTOUT");
-        var alphaCutoutValue = alphaCutoutValueStr != null ? Float.parseFloat(alphaCutoutValueStr) : null;
+        Float alphaCutout = alphaCutoutValueStr != null ? Float.parseFloat(alphaCutoutValueStr) : null;
 
-        if (
-            originalRenderPipeline == RenderPipelines.TRANSLUCENT_BLOCK ||
-            originalRenderPipeline == RenderPipelines.TRANSLUCENT_TERRAIN ||
-            originalRenderPipeline == RenderPipelines.TRANSLUCENT_TERRAIN_MULTIDRAW
-        ) {
-            alphaCutout = 0.01F;
+        if (alphaCutout != null) {
+            /// ...
         }
-        else if (
-            (alphaCutoutValue != null && alphaCutoutValue == 0.1F) ||
+        if (alphaCutout == null && (
             originalRenderPipeline.getVertexFormatBinding(0) == DefaultVertexFormat.PARTICLE ||
 
             originalRenderPipeline == RenderPipelines.GLINT ||
@@ -589,39 +583,10 @@ public class MaterialProgramLoader {
             originalRenderPipeline == RenderPipelines.SECONDARY_BLOCK_OUTLINE ||
             originalRenderPipeline == RenderPipelines.LINES_TRANSLUCENT ||
 
-            originalRenderPipeline == RenderPipelines.ENTITY_CUTOUT ||
-            originalRenderPipeline == RenderPipelines.ENTITY_CUTOUT_CULL ||
-            originalRenderPipeline == RenderPipelines.ENTITY_CUTOUT_Z_OFFSET ||
-            originalRenderPipeline == RenderPipelines.ENTITY_CUTOUT_DISSOLVE ||
-            originalRenderPipeline == RenderPipelines.ENTITY_TRANSLUCENT ||
-            originalRenderPipeline == RenderPipelines.ENTITY_TRANSLUCENT_EMISSIVE ||
-            originalRenderPipeline == RenderPipelines.ENTITY_TRANSLUCENT_CULL ||
-
-            originalRenderPipeline == RenderPipelines.ITEM_CUTOUT ||
-            originalRenderPipeline == RenderPipelines.ITEM_CUTOUT_GLINT ||
-            originalRenderPipeline == RenderPipelines.ITEM_CUTOUT_GLINT_SPECIAL ||
-            originalRenderPipeline == RenderPipelines.ITEM_TRANSLUCENT ||
-            originalRenderPipeline == RenderPipelines.ITEM_TRANSLUCENT_GLINT ||
-            originalRenderPipeline == RenderPipelines.ITEM_TRANSLUCENT_GLINT_SPECIAL ||
-
-            originalRenderPipeline == RenderPipelines.ARMOR_CUTOUT_NO_CULL ||
-            originalRenderPipeline == RenderPipelines.ARMOR_DECAL_CUTOUT_NO_CULL ||
-
-            originalRenderPipeline == RenderPipelines.END_CRYSTAL_BEAM ||
-            originalRenderPipeline == RenderPipelines.BREEZE_WIND ||
-            originalRenderPipeline == RenderPipelines.ENERGY_SWIRL ||
             originalRenderPipeline == RenderPipelines.TEXT ||
             originalRenderPipeline == RenderPipelines.TEXT_POLYGON_OFFSET
-        ) {
+        )) {
             alphaCutout = 0.1F;
-        }
-        else if (
-            (alphaCutoutValue != null && alphaCutoutValue == 0.5F) ||
-            originalRenderPipeline == RenderPipelines.CUTOUT_BLOCK ||
-            originalRenderPipeline == RenderPipelines.CUTOUT_TERRAIN ||
-            originalRenderPipeline == RenderPipelines.CUTOUT_TERRAIN_MULTIDRAW
-        ) {
-            alphaCutout = 0.5F;
         }
 
         var fragmentSrcBuilder = new StringBuilder();

@@ -143,7 +143,7 @@ public class Pipeline implements AutoCloseable {
     private final Map<String, Framebuffer> framebuffers;
     private final Passes passes;
 
-    public final Map<Pair<List<GpuFormat>, RenderPipeline>, CompiledRenderPipeline> replacedRenderPipelines = new HashMap<>();
+    private final Map<Pair<List<GpuFormat>, RenderPipeline>, CompiledRenderPipeline> replacedRenderPipelines = new HashMap<>();
 
     public Pipeline(
         Identifier location,
@@ -244,13 +244,10 @@ public class Pipeline implements AutoCloseable {
 
     public MaterialProgramProvider getMaterialProgramProvider(RenderPipeline renderPipeline) {
         Minecraft mc = Minecraft.getInstance();
+        boolean renderingShadows = ((LevelRendererExtended) mc.levelRenderer).canpipe_getCurrentShadowCascadeIdx() >= 0;
+        var materialProgram = !renderingShadows ? this.materialProgram : this.shadows.materialProgram;
 
-        if (this.shadows != null && ((LevelRendererExtended) mc.levelRenderer).canpipe_getCurrentShadowCascadeIdx() >= 0) {
-            return this.shadows.materialProgram.providers.get(renderPipeline);
-        }
-        else {
-            return this.materialProgram.providers.get(renderPipeline);
-        }
+        return materialProgram.providers.get(renderPipeline);
     }
 
     public static void bindSpritesExtentsSampler(RenderPass renderPass, @Nullable GpuTextureView sampler0) {

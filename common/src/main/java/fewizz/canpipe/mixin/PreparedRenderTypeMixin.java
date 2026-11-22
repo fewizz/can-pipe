@@ -39,12 +39,12 @@ public class PreparedRenderTypeMixin {
     ) {
         Pipeline p = Pipelines.getCurrent();
         if (p != null) {
-            MaterialProgramProvider prover = p.getMaterialProgramProvider(pipeline);
-            if (prover != null) {
+            MaterialProgramProvider provider = p.getMaterialProgramProvider(pipeline);
+            if (provider != null) {
                 var colorAttachments = ((FrontendRenderPassAccessor) renderPass).canpipe_getColorAttachments();
                 var colorFormats = colorAttachments.stream().map(cts -> cts.textureView().texture().getFormat()).toList();
                 var depthFormat = GpuFormat.D32_FLOAT;
-                return prover.getOrCreateCompiledRenderPipeline(Pair.of(colorFormats, depthFormat));
+                return provider.getOrCreateCompiledRenderPipeline(Pair.of(colorFormats, depthFormat));
             }
         }
         return operation.call(pipeline);
