@@ -70,6 +70,7 @@
         "depth.ProjectionMixin",
 
         "renderpasslayout.CubeMapMixin",
+        "renderpasslayout.DebugCrosshairRendererMixin",
         "renderpasslayout.GameRendererMixin",
         "renderpasslayout.GuiRendererMixin",
         "renderpasslayout.PostPassMixin",
