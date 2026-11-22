@@ -18,6 +18,7 @@ import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.renderpearl.backend.api.GpuDeviceBackend;
 import com.mojang.renderpearl.frontend.FrontendGpuDevice;
 
+import fewizz.canpipe.renderpearl.DeviceInfoExtended;
 import fewizz.canpipe.renderpearl.GpuDeviceBackendExtended;
 import fewizz.canpipe.renderpearl.GpuDeviceExtended;
 
@@ -45,6 +46,11 @@ public class FrontendGpuDeviceMixin implements GpuDeviceExtended {
         return ((GpuDeviceBackendExtended) this.backend).canpipe_createTextureView(
             gpuTexture, baseMip, levelCount, baseLayer, layerCount
         );
+    }
+
+    @Override
+    public DeviceInfoExtended canpipe_getDeviceInfoExtended() {
+        return ((GpuDeviceBackendExtended) this.backend).canpipe_getDeviceInfoExtended();
     }
 
     @ModifyExpressionValue(

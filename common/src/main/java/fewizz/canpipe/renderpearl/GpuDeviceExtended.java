@@ -23,4 +23,6 @@ public interface GpuDeviceExtended {
         int baseLayer, int layerCount  // added
     );
 
+    DeviceInfoExtended canpipe_getDeviceInfoExtended();
+
 }

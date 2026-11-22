@@ -29,6 +29,7 @@
         "PipelineCacheAccessor",
         "PipelineCacheMixin",
         "PipelineValidatorMixin",
+        "RenderPassLayoutBuilderSubpassMixin",
         "RenderPipelineBuilderMixin",
         "RenderSystemAccessor",
         "SpvModuleTypeHandleAccessor",

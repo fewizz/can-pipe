@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
@@ -26,6 +27,7 @@ import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.renderpearl.backend.opengl.GlDevice;
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
+import fewizz.canpipe.renderpearl.DeviceInfoExtended;
 import fewizz.canpipe.renderpearl.GpuDeviceBackendExtended;
 import net.minecraft.resources.Identifier;
 
@@ -34,6 +36,7 @@ public abstract class GlDeviceMixin implements GpuDeviceBackendExtended {
 
     @Shadow @Final private GlStateManager stateManager;
 
+    @Unique private DeviceInfoExtended canpipe_deviceInfo;
     @Unique private TriConsumer<String, Identifier, String> canpipe_onCompilationError = null;
     @Unique private String canpipe_compilationLog = null;
 
@@ -77,6 +80,20 @@ public abstract class GlDeviceMixin implements GpuDeviceBackendExtended {
             this.canpipe_pendingTextureViewBaseLayer = -1;
             this.canpipe_pendingTextureViewLayerCount = -1;
         }
+    }
+
+    @Override
+    public DeviceInfoExtended canpipe_getDeviceInfoExtended() {
+        return this.canpipe_deviceInfo;
+    }
+
+    @Inject(method = "<init>", at = @At("RETURN"))
+    void onInit(CallbackInfo ci) {
+        this.canpipe_deviceInfo = new DeviceInfoExtended(
+            new DeviceInfoExtended.DeviceLimitsExtended(
+                GL33C.glGetInteger(GL33C.GL_MAX_COLOR_ATTACHMENTS)  // 26.3 uses GL_MAX_DRAW_BUFFERS :thinking:
+            )
+        );
     }
 
     @Inject(

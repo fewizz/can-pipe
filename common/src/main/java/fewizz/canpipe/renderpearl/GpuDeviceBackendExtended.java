@@ -24,4 +24,6 @@ public interface GpuDeviceBackendExtended extends GpuDeviceBackend {
         int baseLayer, int layerCount  // added
     );
 
+    DeviceInfoExtended canpipe_getDeviceInfoExtended();
+
 }

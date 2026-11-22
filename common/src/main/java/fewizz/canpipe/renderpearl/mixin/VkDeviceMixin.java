@@ -5,9 +5,14 @@ import java.util.Set;
 
 import org.apache.commons.lang3.function.TriConsumer;
 import org.jspecify.annotations.Nullable;
+import org.lwjgl.vulkan.VkPhysicalDeviceLimits;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.textures.AddressMode;
 import com.mojang.renderpearl.api.textures.FilterMode;
@@ -16,12 +21,14 @@ import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
 
+import fewizz.canpipe.renderpearl.DeviceInfoExtended;
 import fewizz.canpipe.renderpearl.GpuDeviceBackendExtended;
 import net.minecraft.resources.Identifier;
 
 @Mixin(VulkanDevice.class)
 public abstract class VkDeviceMixin implements GpuDeviceBackendExtended {
 
+    @Unique private DeviceInfoExtended canpipe_deviceInfo;
     @Unique private TriConsumer<String, Identifier, String> canpipe_onCompilationError = null;
     @Unique private String canpipe_compilationLog = null;
 
@@ -67,6 +74,20 @@ public abstract class VkDeviceMixin implements GpuDeviceBackendExtended {
             this.canpipe_pendingTextureViewBaseLayer = -1;
             this.canpipe_pendingTextureViewLayerCount = -1;
         }
+    }
+
+    @Override
+    public DeviceInfoExtended canpipe_getDeviceInfoExtended() {
+        return this.canpipe_deviceInfo;
+    }
+
+    @Inject(method = "<init>", at = @At("RETURN"))
+    void onInit(CallbackInfo ci, @Local VkPhysicalDeviceLimits limits) {
+        this.canpipe_deviceInfo = new DeviceInfoExtended(
+            new DeviceInfoExtended.DeviceLimitsExtended(
+                limits.maxColorAttachments()
+            )
+        );
     }
 
 }
