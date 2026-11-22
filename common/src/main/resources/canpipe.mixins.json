@@ -33,6 +33,7 @@
         "MinecraftMixin",
         "ModelBlockRendererMixin",
         "ModelFeatureRendererMixin",
+        "OptionsMixin",
         "OrderedSubmitNodeCollectorMixin",
         "PreparedRenderTypeMixin",
         "QuadInstanceMixin",

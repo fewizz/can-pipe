@@ -1,15 +1,11 @@
 package fewizz.canpipe.mixin;
 
-import java.util.Optional;
-import java.util.OptionalDouble;
 import java.util.function.Supplier;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
-import org.joml.Vector4fc;
-import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
@@ -21,7 +17,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -368,14 +363,6 @@ public class GameRendererMixin implements GameRendererExtended {
             renderTarget = this.canpipe_originalMainRenderTarget;
         }
         return renderTarget;
-    }
-
-    @ModifyReturnValue(
-        method = "useImprovedTransparency",
-        at = @At("RETURN")
-    )
-    boolean useImprovedTransparency(boolean value) {
-        return value && Pipelines.getCurrent() == null;
     }
 
     @WrapOperation(
