@@ -187,7 +187,7 @@ public class MaterialProgramLoader {
         Collection<Material> materials;
 
         // TODO
-        materials = null;
+        materials = Set.of();
         /*if (Set.of(RenderPipelines.SOLID_BLOCK, RenderPipelines.SOLID_TERRAIN, RenderPipelines.SOLID_TERRAIN_MULTIDRAW).contains(originalRenderPipeline)) {
             materials = MaterialMaps.getMaterialsUsedByChunkSectionLayer(ChunkSectionLayer.SOLID);
         }
@@ -619,9 +619,8 @@ public class MaterialProgramLoader {
             materialsSwitchSrc.append("    }\n");
         }
 
-        Float alphaCutout = null;
         var alphaCutoutValueStr = originalRenderPipeline.getShaderDefines().values().get("ALPHA_CUTOUT");
-        var alphaCutoutValue = alphaCutoutValueStr != null ? Float.parseFloat(alphaCutoutValueStr) : null;
+        Float alphaCutout = alphaCutoutValueStr != null ? Float.parseFloat(alphaCutoutValueStr) : null;
 
         // TODO
         /*if (

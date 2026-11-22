@@ -13,6 +13,7 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 
 import fewizz.canpipe.pipeline.MaterialProgramProvider;
 import fewizz.canpipe.pipeline.Pipeline;
@@ -24,34 +25,33 @@ import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 public class PreparedRenderTypeMixin {
 
     // TODO
-    /*@WrapOperation(
+    @WrapOperation(
         method = "draw",
         at = @At(
             value = "INVOKE",
-            target = "Lcom/mojang/blaze3d/systems/RenderSystem;getCompiledPipeline("+
-                "Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;"+
-            ")Lcom/mojang/renderpearl/api/pipeline/CompiledRenderPipeline;"
+            target = "Lcom/mojang/blaze3d/systems/RenderSystem;getCompiledPipeline"
         )
     )
     CompiledRenderPipeline replaceRenderPipeline(
         RenderPipeline pipeline,
+        RenderPassLayout.Subpass subpass,
         Operation<CompiledRenderPipeline> operation,
         @Local RenderPass renderPass
     ) {
         Pipeline p = Pipelines.getCurrent();
         if (p != null) {
-            MaterialProgramProvider prover = p.getMaterialProgramProvider(pipeline);
-            if (prover != null) {
-                var colorAttachments = ((FrontendRenderPassAccessor) renderPass).canpipe_getAttachmentTextureViews();
-                var colorFormats = colorAttachments.stream().map(cts -> cts.texture().getFormat()).toList();
-                var depthFormat = GpuFormat.D32_FLOAT;
-                return prover.getOrCreateCompiledRenderPipeline(Pair.of(colorFormats, depthFormat));
+            MaterialProgramProvider provider = p.getMaterialProgramProvider(pipeline);
+            if (provider != null) {
+                var attachments = ((FrontendRenderPassAccessor) renderPass).canpipe_getAttachmentTextureViews();
+                var colorFormats = subpass.colorAttachments().intStream().mapToObj(idx -> attachments.get(idx).texture().getFormat()).toList();
+                var depthFormat = subpass.depthStencilAttachment() != -1 ? attachments.get(subpass.depthStencilAttachment()).texture().getFormat() : null;
+                return provider.getOrCreateCompiledRenderPipeline(Pair.of(colorFormats, depthFormat));
             }
         }
-        return operation.call(pipeline);
-    }*/
+        return operation.call(pipeline, subpass);
+    }
 
-    /*@Inject(
+    @Inject(
         method = "draw",
         at = @At(
             value = "INVOKE",
@@ -67,6 +67,6 @@ public class PreparedRenderTypeMixin {
                 p.bindUniforms(renderPass, p.targets.solid(), true);
             }
         }
-    }*/
+    }
 
 }

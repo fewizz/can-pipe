@@ -44,9 +44,9 @@ public class PipelineLodader {
 
     private static final RenderPipeline[] RENDER_PIPELINES_TO_REPLACE = new RenderPipeline[] {
         // TODO
-        ChunkSectionLayer.SOLID.pipeline(true, true, false, false, null, false),
-        ChunkSectionLayer.CUTOUT.pipeline(true, true, false, false, null, false),
-        ChunkSectionLayer.TRANSLUCENT.pipeline(true, true, false, false, null, false)
+        // ChunkSectionLayer.SOLID.pipeline(true, true, false, false, null, false),
+        // ChunkSectionLayer.CUTOUT.pipeline(true, true, false, false, null, false),
+        // ChunkSectionLayer.TRANSLUCENT.pipeline(true, true, false, false, null, false)
         /*RenderPipelines.SOLID_BLOCK, RenderPipelines.SOLID_TERRAIN, RenderPipelines.SOLID_TERRAIN_MULTIDRAW,
         RenderPipelines.CUTOUT_BLOCK, RenderPipelines.CUTOUT_TERRAIN, RenderPipelines.CUTOUT_TERRAIN_MULTIDRAW,
         RenderPipelines.TRANSLUCENT_BLOCK, RenderPipelines.TRANSLUCENT_TERRAIN, RenderPipelines.TRANSLUCENT_TERRAIN_MULTIDRAW,
@@ -113,6 +113,26 @@ public class PipelineLodader {
 
         BlockingQueue<Runnable> tasks = new LinkedBlockingQueue<>();
         Executor localExecutor = runnable -> { tasks.add(runnable); };
+
+        Map<Identifier, String> shaderSourceCache = new HashMap<>();
+
+        Function<Identifier, Optional<String>> getShaderSource = (Identifier shaderLocation) -> {
+            RenderSystem.assertOnRenderThread();
+
+            String source = shaderSourceCache.computeIfAbsent(shaderLocation, (loc) -> {
+                try {
+                    Minecraft mc = Minecraft.getInstance();
+                    var resource = mc.getResourceManager().getResource(shaderLocation);
+                    if (resource.isEmpty()) {
+                        return null;
+                    }
+                    return IOUtils.toString(resource.get().openAsReader());
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
+                }
+            });
+            return Optional.ofNullable(source);
+        };
 
         try {
 
@@ -217,26 +237,6 @@ public class PipelineLodader {
             throw new RuntimeException("To use \"fabulous\" passes, \"fabulousTargets\" should be defined");
         }
 
-        Map<Identifier, String> shaderSourceCache = new HashMap<>();
-
-        Function<Identifier, Optional<String>> getShaderSource = (Identifier shaderLocation) -> {
-            RenderSystem.assertOnRenderThread();
-
-            String source = shaderSourceCache.computeIfAbsent(shaderLocation, (loc) -> {
-                try {
-                    Minecraft mc = Minecraft.getInstance();
-                    var resource = mc.getResourceManager().getResource(shaderLocation);
-                    if (resource.isEmpty()) {
-                        return null;
-                    }
-                    return IOUtils.toString(resource.get().openAsReader());
-                } catch (IOException e) {
-                    throw new RuntimeException(e);
-                }
-            });
-            return Optional.ofNullable(source);
-        };
-
         CompletableFuture<Void> materialProgramLoadersAreReady = CompletableFuture.completedFuture(null);
 
         JsonObject shadowsJson = pipelineJson.getObject("skyShadows");
@@ -338,7 +338,9 @@ public class PipelineLodader {
 
             programs.values().stream().forEach(CompiledRenderPipeline::close);
 
-            materialProgram.close();
+            if (materialProgram != null) {
+                materialProgram.close();
+            }
 
             if (shadows != null) {
                 shadows.close();
@@ -348,9 +350,9 @@ public class PipelineLodader {
         }
 
         return new Pipeline(
-            rawPipeline.location, appliedOptions,
+            rawPipeline.location, rawPipeline.options, appliedOptions,
             settings, passes, shadows, targets, fabulousTargets, materialProgram,
-            textures, framebuffers, programs
+            textures, framebuffers, programs, getShaderSource
         );
     }
 

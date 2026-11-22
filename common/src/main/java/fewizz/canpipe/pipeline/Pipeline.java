@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 
 import org.apache.commons.lang3.mutable.MutableObject;
 import org.apache.commons.lang3.tuple.Pair;
@@ -31,6 +32,7 @@ import fewizz.canpipe.Uniforms;
 import fewizz.canpipe.mixininterface.GameRendererExtended;
 import fewizz.canpipe.mixininterface.LevelRendererExtended;
 import fewizz.canpipe.mixininterface.TextureAtlasExtended;
+import fewizz.canpipe.pipeline.load.MaterialProgramLoader;
 import fewizz.canpipe.renderpearl.mixin.PipelineCacheAccessor;
 import fewizz.canpipe.renderpearl.mixin.RenderSystemAccessor;
 import net.minecraft.client.Minecraft;
@@ -152,6 +154,7 @@ public class Pipeline implements AutoCloseable {
     }
 
     public final Identifier location;
+    public final Map<Identifier, OptionGroup> options;
     public final Map<OptionGroup.Element<?>, Object> appliedOptions;
 
     public final Settings settings;
@@ -165,11 +168,13 @@ public class Pipeline implements AutoCloseable {
     private final Map<String, Texture> textures;
     private final Map<String, Framebuffer> framebuffers;
     private final Passes passes;
+    private final Function<Identifier, Optional<String>> shaderSourceCache;
 
     public final Map<Pair<List<GpuFormat>, RenderPipeline>, CompiledRenderPipeline> replacedRenderPipelines = new HashMap<>();
 
     public Pipeline(
         Identifier location,
+        Map<Identifier, OptionGroup> options,
         Map<OptionGroup.Element<?>, Object> appliedOptions,
         Pipeline.Settings settings,
         Pipeline.Passes passes,
@@ -179,9 +184,11 @@ public class Pipeline implements AutoCloseable {
         MaterialProgram materialProgram,
         Map<String, Texture> textures,
         Map<String, Framebuffer> framebuffers,
-        Map<Pair<String, Pair<List<GpuFormat>, GpuFormat>>, CompiledRenderPipeline> programs
+        Map<Pair<String, Pair<List<GpuFormat>, GpuFormat>>, CompiledRenderPipeline> programs,
+        Function<Identifier, Optional<String>> shaderSourceCache
     ) {
         this.location = location;
+        this.options = options;
         this.appliedOptions = appliedOptions;
         this.settings = settings;
         this.passes = passes;
@@ -193,6 +200,7 @@ public class Pipeline implements AutoCloseable {
         this.textures = textures;
         this.framebuffers = framebuffers;
         this.programs = programs;
+        this.shaderSourceCache = shaderSourceCache;
 
         this.mainLayouts = new MainLayouts(
             RenderPassLayout.simple(this.targets.main().name + " - Color Only", this.targets.main().getColorTexture().getFormat()),
@@ -273,13 +281,15 @@ public class Pipeline implements AutoCloseable {
 
     public MaterialProgramProvider getMaterialProgramProvider(RenderPipeline renderPipeline) {
         Minecraft mc = Minecraft.getInstance();
+        boolean isRenderingShadows = ((LevelRendererExtended) mc.levelRenderer).canpipe_getCurrentShadowCascadeIdx() >= 0;
+        var materialProgram = !isRenderingShadows ? this.materialProgram : this.shadows.materialProgram;
 
-        if (this.shadows != null && ((LevelRendererExtended) mc.levelRenderer).canpipe_getCurrentShadowCascadeIdx() >= 0) {
-            return this.shadows.materialProgram.providers.get(renderPipeline);
-        }
-        else {
-            return this.materialProgram.providers.get(renderPipeline);
-        }
+        var provider = materialProgram.providers.computeIfAbsent(renderPipeline, k -> {
+            return MaterialProgramLoader.load(
+                renderPipeline, this.settings, isRenderingShadows, this.shadows, materialProgram, this.options, this.appliedOptions, this.shaderSourceCache
+            ).join();
+        });
+        return provider;
     }
 
     public static void bindSpritesExtentsSampler(RenderPass renderPass, @Nullable GpuTextureView sampler0) {
