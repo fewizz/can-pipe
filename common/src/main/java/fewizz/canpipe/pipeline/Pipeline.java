@@ -34,6 +34,7 @@ import fewizz.canpipe.mixininterface.TextureAtlasExtended;
 import fewizz.canpipe.renderpearl.mixin.PipelineCacheAccessor;
 import fewizz.canpipe.renderpearl.mixin.RenderSystemAccessor;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.ShaderDefines;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.data.AtlasIds;
@@ -129,6 +130,27 @@ public class Pipeline implements AutoCloseable {
 
     }
 
+    public static record MainLayouts(
+        RenderPassLayout colorOnly,
+        RenderPassLayout depthOnly,
+        RenderPassLayout colorDepth
+    ) {
+
+        public RenderPassLayout replacementFor(RenderPassLayout layout) {
+            if (layout == RenderPassLayouts.COLOR_ONLY) {
+                layout = this.colorOnly;
+            }
+            if (layout == RenderPassLayouts.DEPTH_ONLY) {
+                layout = this.depthOnly;
+            }
+            if (layout == RenderPassLayouts.COLOR_DEPTH) {
+                layout = this.colorDepth;
+            }
+            return layout;
+        }
+
+    }
+
     public final Identifier location;
     public final Map<OptionGroup.Element<?>, Object> appliedOptions;
 
@@ -137,6 +159,7 @@ public class Pipeline implements AutoCloseable {
     public final @Nullable FabulousTargets fabulousTargets;
     public final @Nullable Shadows shadows;
     public final MaterialProgram materialProgram;
+    public final MainLayouts mainLayouts;
 
     private final Map<Pair<String, Pair<List<GpuFormat>, GpuFormat>>, CompiledRenderPipeline> programs;
     private final Map<String, Texture> textures;
@@ -170,6 +193,12 @@ public class Pipeline implements AutoCloseable {
         this.textures = textures;
         this.framebuffers = framebuffers;
         this.programs = programs;
+
+        this.mainLayouts = new MainLayouts(
+            RenderPassLayout.simple(this.targets.main().name + " - Color Only", this.targets.main().getColorTexture().getFormat()),
+            RenderPassLayout.simple(this.targets.main().name + " - Depth Only", this.targets.main().getDepthTexture().getFormat()),
+            RenderPassLayout.simple(this.targets.main().name + " - Color + Depth", this.targets.main().getColorTexture().getFormat(), this.targets.main().getDepthTexture().getFormat())
+        );
     }
 
     @Override

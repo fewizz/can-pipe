@@ -30,14 +30,19 @@ public class FrontendRenderPassMixin {
             target = "Ljava/util/List;contains(Ljava/lang/Object;)Z"
         )
     )
-    boolean onSetUniformAlsoCheckIfSampledTextureViewHasSameLayerAsAnAttachment(boolean value, @Local GpuTextureView textureView) {
-        value &= this.attachmentTextureViews.stream()
-            .anyMatch(attachment ->
-                attachment.texture() == textureView.texture() &&  // also check mip and array layer
-                attachment.baseMipLevel() == textureView.baseMipLevel() &&
-                ((GpuTextureViewExtended) attachment).canpipe_baseArrayLayer() == ((GpuTextureViewExtended) textureView).canpipe_baseArrayLayer()
-            );
-        return value;
+    boolean onSetUniformAlsoCheckIfSampledTextureViewHasSameLayerAsAnAttachment(boolean throwError, @Local GpuTextureView textureView) {
+        if (textureView.mipLevels() > 1) {  // Don't check, shaders can access other mip levels
+            throwError = false;
+        }
+        else {
+            throwError &=
+                this.attachmentTextureViews.stream().anyMatch(attachment ->  // also check mip and array layer
+                    attachment.texture() == textureView.texture() &&
+                    attachment.baseMipLevel() == textureView.baseMipLevel() &&
+                    ((GpuTextureViewExtended) attachment).canpipe_baseArrayLayer() == ((GpuTextureViewExtended) textureView).canpipe_baseArrayLayer()
+                );
+        }
+        return throwError;
     }
 
 }

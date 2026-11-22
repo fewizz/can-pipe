@@ -68,6 +68,10 @@
         "depth.PictureInPictureRendererMixin",
         "depth.ProjectionMixin",
 
+        "renderpasslayout.CubeMapMixin",
+        "renderpasslayout.GuiRendererMixin",
+        "renderpasslayout.PostPassMixin",
+
         "settings.AbstractSelectionListAccessor",
         "settings.DebugEntrySimplePerformanceImpactorsMixin",
         "settings.VideoSettingsScreenMixin"
