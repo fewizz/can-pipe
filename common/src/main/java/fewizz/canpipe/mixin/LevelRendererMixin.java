@@ -163,7 +163,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
         this.canpipe_smoothedRainGradient = Mth.lerp(rainDelta, this.canpipe_smoothedRainGradient, mc.level.getRainLevel(this.levelRenderState.worldPartialTicks));
         this.canpipe_smoothedThunderGradient = Mth.lerp(thunderDelta, this.canpipe_smoothedThunderGradient, mc.level.getThunderLevel(this.levelRenderState.worldPartialTicks));
 
-        if (true || p.shadows == null || !mc.level.dimensionType().hasSkyLight()) {
+        if (p.shadows == null || !mc.level.dimensionType().hasSkyLight()) {
             return;
         }
 
@@ -247,12 +247,11 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
             profiler.popPush("prepare frame");
             FeatureRenderDispatcher.PreparedFrame featureFrame = this.featureRenderDispatcher.prepareFrame(submitNodeStorage);
 
-            // TODO
-            /*var descriptorBuilder = RenderPassDescriptor.builder(() -> "can-pipe Shadow Cascade #"+this.canpipe_currentShadowCascadeIdx);
-            descriptorBuilder.withDepthAttachment(fb.getDepthTextureView(), OptionalDouble.of(1.0));
-            descriptorBuilder.withRenderArea(new RenderPass.RenderArea(0, 0, fb.width, fb.height));
+            var descriptor = RenderPassDescriptor.builder(() -> "Shadow Framebuffer "+this.canpipe_currentShadowCascadeIdx, fb.layout);
+            for (var colorAttachment : fb.colorTextureViews) { descriptor.withAttachment(colorAttachment); }
+            if (fb.getDepthTextureView() != null) { descriptor.withAttachment(fb.getDepthTextureView(), 1.0F); }
 
-            try (RenderPass renderPass = commandEncoder.createRenderPass(descriptorBuilder.build())) {
+            try (RenderPass renderPass = commandEncoder.createRenderPass(descriptor.build())) {
                 RenderSystem.bindDefaultUniforms(renderPass);
 
                 profiler.popPush("render terrain");
@@ -262,6 +261,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
                     renderPass,
                     RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST),
                     blockAtlas,
+                    null,
                     false,
                     false
                 );
@@ -271,7 +271,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
                 featureFrame.executeSolid(renderPass);
                 featureFrame.executeTranslucent(renderPass);
                 featureFrame.executeTranslucentAfterTerrain(renderPass);
-            }*/
+            }
 
             featureFrame.close();
             profiler.pop();
