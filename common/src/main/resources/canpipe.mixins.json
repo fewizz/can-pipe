@@ -18,7 +18,6 @@
         "CuboidItemModelWrapperMixin",
         "EntityRenderDispatcherMixin",
         "EquipmentLayerRendererMixin",
-        "FluidRendererMixin",
         "FrontendRenderPassMixin",
         "GameRendererAccessor",
         "GameRendererMixin",
