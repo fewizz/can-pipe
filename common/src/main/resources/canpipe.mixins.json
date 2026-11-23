@@ -42,6 +42,7 @@
         "RenderTypeAccessor",
         "RenderTypeMixin",
         "ScreenshotMixin",
+        "SectionBufferBuilderMixin",
         "SectionCompilerMixin",
         "SectionOcclusionGraphMixin",
         "SectionRenderDispatcherMixin",

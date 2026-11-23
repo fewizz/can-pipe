@@ -7,6 +7,11 @@ struct VertexData {
     vec4 color;
     vec2 UV0;
     vec2 UV2;
+    float canpipe_ao;
+    vec3 canpipe_normal;
+    vec4 canpipe_tangent;
+    int canpipe_materialIndex;
+    int canpipe_spriteIndex;
 };
 
 vec3 unpackPosition(int packed) {
@@ -45,12 +50,29 @@ VertexData decodeVertex(usamplerBuffer vertexBuffer, ivec2 vertexBufferOffsets, 
     vec2 UV2 = unpackUnorm(lightCoordUint).xy;
 
     int bakedQuadBufferIndex = vertexBufferOffsets.y + (bakedQuadIndex * PER_BAKED_FACE_INCREMENT) + cornerID * PER_BAKED_FACE_VERTEX_INCREMENT;
-    vec4 bakedPackedData1 = uintBitsToFloat(texelFetch(vertexBuffer, bakedQuadBufferIndex));
-    float uv0V = uintBitsToFloat(texelFetch(vertexBuffer, bakedQuadBufferIndex + 1).r);
+
+    uvec4 packedVertexData1 = texelFetch(vertexBuffer, bakedQuadBufferIndex);
+    uvec4 packedVertexData2 = texelFetch(vertexBuffer, bakedQuadBufferIndex + 1);
+
+    vec4 bakedPackedData1 = uintBitsToFloat(packedVertexData1);
+    float uv0V = uintBitsToFloat(packedVertexData2.r);
 
     vec3 position = unpackPosition(posPacked) + vec3(bakedPackedData1.x, bakedPackedData1.y, bakedPackedData1.z);
-    vec4 color = vec4(unpackUnorm(colorPacked).yzw * brightness, 1.0f) ;
+    vec4 color = vec4(unpackUnorm(colorPacked).yzw, 1.0f);
     vec2 UV0 = vec2(bakedPackedData1.w, uv0V);
 
-    return VertexData(position, color, UV0, UV2);
+    vec3 normal = vec3((packedVertexData2.y & 0xFFu), ((packedVertexData2.y >> 8u) & 0xFFu), ((packedVertexData2.y >> 16u) & 0xFFu));
+    normal *= 1.0/127.5;
+    normal -= 1.0;
+
+    vec4 tangent = vec4((packedVertexData2.z & 0xFFu), ((packedVertexData2.z >> 8u) & 0xFFu), ((packedVertexData2.z >> 16u) & 0xFFu), ((packedVertexData2.z >> 24u) & 0xFFu));
+    tangent *= 1.0/127.5;
+    tangent -= 1.0;
+
+    return VertexData(
+        position, color, UV0, UV2,
+        brightness,
+        normal, tangent,
+        int(packedData2.z), int(packedData2.w)
+    );
 }

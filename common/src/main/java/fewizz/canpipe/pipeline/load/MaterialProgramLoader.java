@@ -26,6 +26,7 @@ import com.mojang.renderpearl.api.pipeline.UniformType;
 import fewizz.canpipe.CanPipe;
 import fewizz.canpipe.Uniforms;
 import fewizz.canpipe.material.Material;
+import fewizz.canpipe.material.MaterialMaps;
 import fewizz.canpipe.pipeline.MaterialProgramProvider;
 import fewizz.canpipe.pipeline.OptionGroup;
 import fewizz.canpipe.pipeline.Pipeline;
@@ -35,6 +36,7 @@ import fewizz.canpipe.renderpearl.PipelineBuilderExtended;
 import fewizz.canpipe.renderpearl.RenderPipelineBuilderExtended;
 import fewizz.canpipe.util.SimpleShaderSource;
 import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
@@ -187,7 +189,18 @@ public class MaterialProgramLoader {
         Collection<Material> materials;
 
         // TODO
+
         materials = Set.of();
+        if (originalRenderPipeline.getLocation().getPath().startsWith("pipeline/terrain_solid")) {
+            materials = MaterialMaps.getMaterialsUsedByChunkSectionLayer(ChunkSectionLayer.SOLID);
+        }
+        if (originalRenderPipeline.getLocation().getPath().startsWith("pipeline/terrain_cutout")) {
+            materials = MaterialMaps.getMaterialsUsedByChunkSectionLayer(ChunkSectionLayer.CUTOUT);
+        }
+        if (originalRenderPipeline.getLocation().getPath().startsWith("pipeline/terrain_translucent")) {
+            materials = MaterialMaps.getMaterialsUsedByChunkSectionLayer(ChunkSectionLayer.TRANSLUCENT);
+        }
+
         /*if (Set.of(RenderPipelines.SOLID_BLOCK, RenderPipelines.SOLID_TERRAIN, RenderPipelines.SOLID_TERRAIN_MULTIDRAW).contains(originalRenderPipeline)) {
             materials = MaterialMaps.getMaterialsUsedByChunkSectionLayer(ChunkSectionLayer.SOLID);
         }
@@ -310,7 +323,7 @@ public class MaterialProgramLoader {
         StringBuilder materialsFunctionsSrc = new StringBuilder();
         StringBuilder materialsSwitchSrc = new StringBuilder();
 
-        if (hasMaterialIndex) {
+        if (hasMaterialIndex || terrain) {
             materialsSwitchSrc.append("    switch (canpipe_materialIndex) {\n");
 
             for (Material m : materials) {
@@ -400,6 +413,9 @@ public class MaterialProgramLoader {
             vertexSrcBuilder.append("#define CANPIPE_HAS_LIGHTMAP_POS\n");
             vertexSrcBuilder.append("layout(location = "+attributeNames.indexOf("UV2")+") in ivec2 in_lightmapPos;  // UV2\n");
         }
+        else if (terrain) {
+            vertexSrcBuilder.append("#define CANPIPE_HAS_LIGHTMAP_POS\n");
+        }
         if (terrainMultidraw) {
             vertexSrcBuilder.append(
                 "layout(location = "+attributeNames.indexOf("ChunkPosition")+") in ivec3 ChunkPosition;\n"+
@@ -415,25 +431,31 @@ public class MaterialProgramLoader {
             vertexSrcBuilder.append("#define CANPIPE_HAS_MATERIAL_INDEX\n");
             vertexSrcBuilder.append("layout(location = "+attributeNames.indexOf("in_materialIndex")+") in int in_materialIndex;\n");
         }
-        vertexSrcBuilder.append(
-            attributeNames.contains(DefaultVertexFormat.NORMAL_SEMANTIC_NAME) ?
-            "layout(location = "+attributeNames.indexOf("Normal")+") in vec3 in_normal; // Normal\n" :
-            "const vec3 in_normal = vec3(0.0, 1.0, 0.0);  // Normal\n"
-        );
-        vertexSrcBuilder.append(
-            attributeNames.contains(CanPipe.VertexFormats.AO_ATTRIBUTE_NAME) ?
-            "layout(location = "+attributeNames.indexOf("in_ao")+") in float in_ao;\n" :
-            "const float in_ao = 1.0;\n"
-        );
+        if (!terrain) {
+            vertexSrcBuilder.append(
+                attributeNames.contains(DefaultVertexFormat.NORMAL_SEMANTIC_NAME) ?
+                "layout(location = "+attributeNames.indexOf("Normal")+") in vec3 in_normal; // Normal\n" :
+                "const vec3 in_normal = vec3(0.0, 1.0, 0.0);  // Normal\n"
+            );
+        }
+        if (!terrain) {
+            vertexSrcBuilder.append(
+                attributeNames.contains(CanPipe.VertexFormats.AO_ATTRIBUTE_NAME) ?
+                "layout(location = "+attributeNames.indexOf("in_ao")+") in float in_ao;\n" :
+                "const float in_ao = 1.0;\n"
+            );
+        }
         if (hasSpriteIndex) {
             vertexSrcBuilder.append("#define CANPIPE_HAS_SPRITE_INDEX\n");
             vertexSrcBuilder.append("layout(location = "+attributeNames.indexOf("in_spriteIndex")+") in int in_spriteIndex;\n");
         }
-        vertexSrcBuilder.append(
-            attributeNames.contains(CanPipe.VertexFormats.TANGENT_ATTRIBUTE_NAME) ?
-            "layout(location = "+attributeNames.indexOf("in_tangent")+") in vec4 in_tangent;\n" :
-            "const vec4 in_tangent = vec4(1.0);\n"
-        );
+        if (!terrain) {
+            vertexSrcBuilder.append(
+                attributeNames.contains(CanPipe.VertexFormats.TANGENT_ATTRIBUTE_NAME) ?
+                "layout(location = "+attributeNames.indexOf("in_tangent")+") in vec4 in_tangent;\n" :
+                "const vec4 in_tangent = vec4(1.0, 0.0, 0.0, 0.0);\n"
+            );
+        }
 
         vertexSrcBuilder.append(
         """
@@ -476,6 +498,13 @@ public class MaterialProgramLoader {
 
                 vec2 in_uv  = vertexData.UV0;
                 vec4 in_color = vertexData.color;
+                ivec2 in_lightmapPos = ivec2(vertexData.UV2 * 256.0);
+
+                float in_ao = vertexData.canpipe_ao;
+                vec3 in_normal = vertexData.canpipe_normal;
+                vec4 in_tangent = vertexData.canpipe_tangent;
+                int in_materialIndex = vertexData.canpipe_materialIndex;
+                int in_spriteIndex = vertexData.canpipe_spriteIndex;
 
             #endif
 
@@ -487,13 +516,13 @@ public class MaterialProgramLoader {
                 frx_vertexColor = vec4(1.0);
             #endif
 
-            #if defined CANPIPE_HAS_SPRITE_INDEX
+            #if defined CANPIPE_HAS_SPRITE_INDEX || defined CANPIPE_TERRAIN
                 canpipe_spriteIndex = in_spriteIndex;
             #else
                 canpipe_spriteIndex = -1;
             #endif
 
-            #if defined CANPIPE_HAS_MATERIAL_INDEX
+            #if defined CANPIPE_HAS_MATERIAL_INDEX || defined CANPIPE_TERRAIN
                 canpipe_materialIndex = in_materialIndex;
             #endif
 
@@ -501,8 +530,8 @@ public class MaterialProgramLoader {
                 canpipe_materialFlags = in_materialFlags;
             #endif
 
-            #if defined CANPIPE_HAS_TEXTURE_POS
-                #if defined CANPIPE_HAS_SPRITE_INDEX
+            #if defined CANPIPE_HAS_TEXTURE_POS || defined CANPIPE_TERRAIN
+                #if defined CANPIPE_HAS_SPRITE_INDEX || defined CANPIPE_TERRAIN
                     if (
                         #if defined CANPIPE_TERRAIN
                             true
@@ -544,7 +573,7 @@ public class MaterialProgramLoader {
         vertexSrcBuilder.append(
         """
 
-            #if defined CANPIPE_HAS_TEXTURE_POS
+            #if defined CANPIPE_HAS_TEXTURE_POS || defined CANPIPE_TERRAIN
                 frx_texcoord = in_uv;
             #endif
 
@@ -582,7 +611,7 @@ public class MaterialProgramLoader {
         boolean hasMaterialFlags = attributeNames.contains(CanPipe.VertexFormats.MATERIAL_FLAGS_ATTRIBUTE_NAME);
         boolean hasMaterialIndex = attributeNames.contains(CanPipe.VertexFormats.MATERIAL_INDEX_ATTRIBUTE_NAME);
 
-        if (hasMaterialIndex) {
+        if (hasMaterialIndex || terrain) {
             materialsSwitchSrc.append("    switch (canpipe_materialIndex) {\n");
 
             for (Material m : materials) {

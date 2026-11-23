@@ -12,14 +12,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.SectionBufferBuilder;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import fewizz.canpipe.CanPipe;
 import fewizz.canpipe.material.MaterialMap;
 import fewizz.canpipe.material.MaterialMaps;
+import fewizz.canpipe.mixininterface.SectionBufferBuilderExtended;
 import fewizz.canpipe.mixininterface.VertexConsumerExtended;
 import fewizz.canpipe.pipeline.Pipelines;
 import net.minecraft.client.renderer.chunk.SectionCompiler;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.world.level.block.state.BlockState;
 
 @Mixin(SectionCompiler.class)
@@ -61,32 +64,31 @@ public class SectionCompilerMixin {
         this.canpipe_capturedBlockState.set(MutablePair.of(blockState, null));
     }
 
-    // TODO
-    /*@Inject(
+    @Inject(
         method = {"lambda$compile$0", "lambda$compile$1"},
         at = @At(
             value = "INVOKE",
-            target = "Lcom/mojang/blaze3d/vertex/BufferBuilder;putBlockBakedQuad("+
+            target = "Lcom/mojang/blaze3d/vertex/SectionBufferBuilder;addQuad("+
                 "FFF"+
                 "Lnet/minecraft/client/resources/model/geometry/BakedQuad;"+
                 "Lcom/mojang/blaze3d/vertex/QuadInstance;"+
             ")V"
         )
     )
-    void beforePuttingQuad(CallbackInfo ci, @Local BufferBuilder builder) {
-        if (builder instanceof VertexConsumerExtended vce && vce.canpipe_hasMaterialIndex()) {
+    void beforePuttingQuad(CallbackInfo ci, @Local SectionBufferBuilder builder, @Local BakedQuad quad) {
+        if (builder instanceof SectionBufferBuilderExtended sbb) {
             var blockStateAndMaterialMap = this.canpipe_capturedBlockState.get();
             if (blockStateAndMaterialMap.right == null) {
                 blockStateAndMaterialMap.right = MaterialMaps.getForBlockState(blockStateAndMaterialMap.left);
             }
 
             if (blockStateAndMaterialMap.right != null) {
-                vce.canpipe_setScopedMaterialSupplier(sprite -> blockStateAndMaterialMap.right.getMaterial(sprite));
+                sbb.canpipe_setPendingMaterial(blockStateAndMaterialMap.right.getMaterial(quad.materialInfo().sprite()));
             }
 
-            vce.canpipe_forceNormalRecomputation(true);
+            // sbc.canpipe_forceNormalRecomputation(true);
         }
-    }*/
+    }
 
     /*@Inject(
         method = {"lambda$compile$0", "lambda$compile$1"},
@@ -100,9 +102,9 @@ public class SectionCompilerMixin {
             shift = Shift.AFTER
         )
     )
-    void afterPuttingQuad(CallbackInfo ci, @Local BufferBuilder builder) {
-        if (builder instanceof VertexConsumerExtended vce && vce.canpipe_hasMaterialIndex()) {
-            vce.canpipe_setScopedMaterialSupplier(null);
+    void afterPuttingQuad(CallbackInfo ci, @Local SectionBufferBuilder builder) {
+        if (builder instanceof SectionBufferBuilderExtended sbb) {
+            // sbb.canpipe_setScopedMaterialSupplier(null);
         }
     }*/
 
