@@ -2,6 +2,7 @@ package fewizz.canpipe.pipeline.load;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -191,34 +192,28 @@ public class MaterialProgramLoader {
         // TODO
 
         materials = Set.of();
-        if (originalRenderPipeline.getLocation().getPath().startsWith("pipeline/terrain_solid")) {
-            materials = MaterialMaps.getMaterialsUsedByChunkSectionLayer(ChunkSectionLayer.SOLID);
-        }
-        if (originalRenderPipeline.getLocation().getPath().startsWith("pipeline/terrain_cutout")) {
-            materials = MaterialMaps.getMaterialsUsedByChunkSectionLayer(ChunkSectionLayer.CUTOUT);
-        }
-        if (originalRenderPipeline.getLocation().getPath().startsWith("pipeline/terrain_translucent")) {
-            materials = MaterialMaps.getMaterialsUsedByChunkSectionLayer(ChunkSectionLayer.TRANSLUCENT);
-        }
 
-        /*if (Set.of(RenderPipelines.SOLID_BLOCK, RenderPipelines.SOLID_TERRAIN, RenderPipelines.SOLID_TERRAIN_MULTIDRAW).contains(originalRenderPipeline)) {
-            materials = MaterialMaps.getMaterialsUsedByChunkSectionLayer(ChunkSectionLayer.SOLID);
+        if (originalRenderPipeline.getLocation().getNamespace().equals("minecraft")) {
+            String path = originalRenderPipeline.getLocation().getPath();
+            if (path.startsWith("pipeline/terrain_solid") || path.startsWith("pipeline/block_solid")) {
+                materials = MaterialMaps.getMaterialsUsedByChunkSectionLayer(ChunkSectionLayer.SOLID);
+            }
+            else if (path.startsWith("pipeline/terrain_cutout") || path.startsWith("pipeline/block_cutout")) {
+                materials = MaterialMaps.getMaterialsUsedByChunkSectionLayer(ChunkSectionLayer.CUTOUT);
+            }
+            else if (path.startsWith("pipeline/terrain_translucent") || path.startsWith("pipeline/block_translucent")) {
+                materials = MaterialMaps.getMaterialsUsedByChunkSectionLayer(ChunkSectionLayer.TRANSLUCENT);
+            }
+            else if (originalRenderPipeline.getVertexFormatBinding(0) == DefaultVertexFormat.ENTITY) {
+                materials = MaterialMaps.getAllUsedMaterials();
+            }
+            else if (originalRenderPipeline.getVertexFormatBinding(0) == DefaultVertexFormat.PARTICLE) {
+                materials = MaterialMaps.getMaterialsUsedByParticles();
+            }
+            else {
+                materials = Collections.emptyList();
+            }
         }
-        else if (Set.of(RenderPipelines.CUTOUT_BLOCK, RenderPipelines.CUTOUT_TERRAIN, RenderPipelines.CUTOUT_TERRAIN_MULTIDRAW).contains(originalRenderPipeline)) {
-            materials = MaterialMaps.getMaterialsUsedByChunkSectionLayer(ChunkSectionLayer.CUTOUT);
-        }
-        else if (Set.of(RenderPipelines.TRANSLUCENT_BLOCK, RenderPipelines.TRANSLUCENT_TERRAIN, RenderPipelines.TRANSLUCENT_TERRAIN_MULTIDRAW).contains(originalRenderPipeline)) {
-            materials = MaterialMaps.getMaterialsUsedByChunkSectionLayer(ChunkSectionLayer.TRANSLUCENT);
-        }
-        else if (originalRenderPipeline.getVertexFormatBinding(0) == DefaultVertexFormat.ENTITY) {
-            materials = MaterialMaps.getAllUsedMaterials();
-        }
-        else if (originalRenderPipeline.getVertexFormatBinding(0) == DefaultVertexFormat.PARTICLE) {
-            materials = MaterialMaps.getMaterialsUsedByParticles();
-        }
-        else {
-            materials = Collections.emptyList();
-        }*/
 
         Function<String, String> postprocess = (String src) -> {
             // These three ideally shouldn't be in a material shader, but it's still possible
