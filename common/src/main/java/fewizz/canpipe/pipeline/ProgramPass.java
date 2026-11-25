@@ -24,6 +24,8 @@ import fewizz.canpipe.UniformBufferStruct.IntUniform;
 import fewizz.canpipe.UniformBufferStruct.Mat4Uniform;
 import fewizz.canpipe.Uniforms;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.TextureHandle;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 
 public class ProgramPass extends Pass {
@@ -32,7 +34,7 @@ public class ProgramPass extends Pass {
     private final Program program;
     // Textures (specified in "samplers": ["X", "Y"]) may not exist,
     // and that's ok if program doesn't actually use them
-    private final List<Texture> textures;
+    private final List<TextureHandle> textures;
     private final Vector2i extent;
 
     private final UniformBufferStruct pass = new UniformBufferStruct();
@@ -48,7 +50,7 @@ public class ProgramPass extends Pass {
         Identifier id, Framebuffer framebuffer,
         Program program,
         RenderPassLayout renderPassLayout,
-        List<Optional<Texture>> samplerTextures,
+        List<Optional<TextureHandle>> samplerTextures,
         Vector2i extent, int lod, int layer
     ) {
         super(id);
@@ -66,15 +68,10 @@ public class ProgramPass extends Pass {
             String sampler = this.program.samplers().get(i);
             var samplerTexture = samplerTextures.get(i).orElseGet(() -> {
                 CanPipe.LOGGER.warn("Couldn't find texture for sampler \""+sampler +"\", using \"white\" texture instead");
-                /*return new AbstractTexture() {{
-                    this.texture = CanPipe.getWhitePixelTexture();
-                    this.textureView = CanPipe.getWhitePixelTextureView();
-                }};*/
-                return new Texture(
-                    "can-pipe white pixel",
-                    RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST),
-                    false, false,
-                    () -> CanPipe.getWhitePixelTexture()
+                return new TextureResources(
+                    CanPipe.getWhitePixelTexture(),
+                    CanPipe.getWhitePixelTextureView(),
+                    RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST)
                 );
             });
             this.textures.add(samplerTexture);
@@ -136,7 +133,7 @@ public class ProgramPass extends Pass {
                 for (int i = 0; i < Math.min(this.program.samplers().size(), this.textures.size()); ++i) {
                     String sampler = this.program.samplers().get(i);
                     var t = this.textures.get(i);
-                    renderPass.setUniform(sampler, t.getTextureView(), t.getSampler());
+                    renderPass.setUniform(sampler, t.textureView(), t.sampler());
                 }
 
                 RenderSystem.bindDefaultUniforms(renderPass);

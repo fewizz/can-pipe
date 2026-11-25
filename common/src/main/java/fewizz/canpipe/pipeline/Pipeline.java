@@ -39,6 +39,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.ShaderDefines;
 import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.profiling.Profiler;
@@ -60,7 +61,7 @@ public class Pipeline implements AutoCloseable {
     public static record MaterialProgram(
         Map<RenderPipeline, MaterialProgramProvider> providers,
         List<String> samplers,
-        Map<String, Texture> samplerTextures,
+        Map<String, TextureHandle> samplerTextures,
         Identifier vertexShaderLocation,
         Identifier fragmentShaderLocation
     ) implements AutoCloseable {
@@ -349,8 +350,8 @@ public class Pipeline implements AutoCloseable {
         }
 
         for (var e : (!renderingShadows ? this.materialProgram : this.shadows.materialProgram).samplerTextures.entrySet()) {
-            Texture texture = e.getValue();
-            renderPass.setUniform(e.getKey(), texture.getTextureView(), texture.getSampler());
+            TextureHandle textureHandle = e.getValue();
+            renderPass.setUniform(e.getKey(), textureHandle.textureView(), textureHandle.sampler());
         }
     }
 

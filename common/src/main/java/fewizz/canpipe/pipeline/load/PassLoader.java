@@ -20,8 +20,8 @@ import fewizz.canpipe.pipeline.Framebuffer;
 import fewizz.canpipe.pipeline.Pass;
 import fewizz.canpipe.pipeline.Program;
 import fewizz.canpipe.pipeline.ProgramPass;
-import fewizz.canpipe.pipeline.Texture;
 import fewizz.canpipe.util.JanksonUtils;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.resources.Identifier;
 
 public class PassLoader {
@@ -32,7 +32,7 @@ public class PassLoader {
         Function<String, Object> optionValueByName,
         Function<String, Optional<Framebuffer>> getOrLoadOptionalFramebuffer,
         BiFunction<String, Framebuffer, CompletableFuture<Program>> getOrLoadProgram,
-        Function<String, Optional<Texture>> getOrLoadPipelineOrResourcepackTexture,
+        Function<String, Optional<TextureHandle>> getOrLoadPipelineOrResourcepackTexture,
         Executor executor
     ) {
         String toggleConfig = json.get(String.class, "toggleConfig");
@@ -62,7 +62,7 @@ public class PassLoader {
             return CompletableFuture.completedFuture(Optional.of(new ClearPass(id, framebuffer)));
         }
 
-        List<Optional<Texture>> samplerTextures = new ArrayList<>();
+        List<Optional<TextureHandle>> samplerTextures = new ArrayList<>();
         for (String s : JanksonUtils.listOfStrings(json, "samplerImages")) {
             samplerTextures.add(getOrLoadPipelineOrResourcepackTexture.apply(s));
         }

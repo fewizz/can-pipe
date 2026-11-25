@@ -19,7 +19,7 @@ public class ClearPass extends Pass {
         for (int i = 0; i < this.framebuffer.colorTextureViews.length; ++i) {
             var attachment = this.framebuffer.colorAttachments.get(i);
             ((CommandEncoderExtended) commandEncoder).canpipe_clearColorTexture(
-                attachment.texture().getTexture(),
+                attachment.texture().texture(),
                 attachment.clearColor(),
                 this.framebuffer.colorTextureViews[i].baseMipLevel(),
                 this.framebuffer.colorTextureViews[i].mipLevels(),
@@ -29,7 +29,7 @@ public class ClearPass extends Pass {
         }
         if (this.framebuffer.getDepthTexture() != null) {
             ((CommandEncoderExtended) commandEncoder).canpipe_clearDepthTexture(
-                this.framebuffer.depthAttachment.texture().getTexture(),
+                this.framebuffer.depthAttachment.texture().texture(),
                 this.framebuffer.depthAttachment.clearDepth(),
                 this.framebuffer.getDepthTextureView().baseMipLevel(),
                 this.framebuffer.getDepthTextureView().mipLevels(),

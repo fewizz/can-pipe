@@ -37,6 +37,7 @@ import fewizz.canpipe.renderpearl.GpuTextureViewExtended;
 import fewizz.canpipe.util.JanksonUtils;
 import fewizz.canpipe.util.MoonPhasesTexture;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.resources.Identifier;
 
 public class PipelineLodader {
@@ -159,24 +160,23 @@ public class PipelineLodader {
             return result.get();
         };
 
-        Function<String, Optional<Texture>> getOrLoadPipelineOrResourcepackTexture = (String name) -> {
-            Texture texture = null;
+        Function<String, Optional<TextureHandle>> getOrLoadPipelineOrResourcepackTexture = (String name) -> {
+            TextureHandle textureHandle = null;
             if (name.contains(":")) {
                 var id = CanPipe.upgradedIdentifier(Identifier.parse(name));
 
                 if (id.equals(Identifier.withDefaultNamespace("textures/environment/moon_phases.png"))) {
-                    texture = textures.computeIfAbsent(id.toString(), k -> new MoonPhasesTexture());
+                    textureHandle = textures.computeIfAbsent(id.toString(), k -> new MoonPhasesTexture());
                 }
-                if (texture == null) {
+                else {
                     Minecraft mc = Minecraft.getInstance();
-                    var mcTexture = mc.getTextureManager().getTexture(id);
-                    texture = new Texture(id.toString(), mcTexture.sampler(), false, false, () -> mcTexture.textureView().texture());
+                    textureHandle = mc.getTextureManager().getTexture(id);
                 }
             }
             else {
-                texture = getOrLoadOptionalTexture.apply(name).orElse(null);
+                textureHandle = getOrLoadOptionalTexture.apply(name).orElse(null);
             }
-            return Optional.ofNullable(texture);
+            return Optional.ofNullable(textureHandle);
         };
 
         // "framebuffers"
@@ -361,7 +361,7 @@ public class PipelineLodader {
         Map<OptionGroup.Element<?>, Object> appliedOptions,
         Function<Identifier, Optional<String>> getShaderSource,
         Function<String, Framebuffer> getOrLoadFramebuffer,
-        Function<String, Optional<Texture>> getOrLoadPipelineOrResourcepackTexture,
+        Function<String, Optional<TextureHandle>> getOrLoadPipelineOrResourcepackTexture,
         Pipeline.Settings settings,
         Pipeline.Shadows shadows,
         Executor localExecutor
@@ -406,7 +406,7 @@ public class PipelineLodader {
         }
         if (shadows != null) {
             String shadowMapTextureName = shadows.framebuffers().get(0).getDepthTexture().getLabel();
-            Optional<Texture> shadowMapTexture = getOrLoadPipelineOrResourcepackTexture.apply(shadowMapTextureName);
+            Optional<TextureHandle> shadowMapTexture = getOrLoadPipelineOrResourcepackTexture.apply(shadowMapTextureName);
             if (shadowMapTexture.isEmpty()) {
                 throw new RuntimeException("Couldn't find material program shadowmap image \""+shadowMapTextureName+"\"");
             }
@@ -429,7 +429,7 @@ public class PipelineLodader {
         Map<OptionGroup.Element<?>, Object> appliedOptions,
         Function<Identifier, Optional<String>> getShaderSource,
         Function<String, Framebuffer> getOrLoadFramebuffer,
-        Function<String, Optional<Texture>> getOrLoadPipelineOrResourcepackTexture,
+        Function<String, Optional<TextureHandle>> getOrLoadPipelineOrResourcepackTexture,
         Map<String, Framebuffer> framebuffers,
         Pipeline.Settings settings,
         Executor localExecutor
@@ -513,7 +513,7 @@ public class PipelineLodader {
         JsonObject pipelineJson,
         Map<OptionGroup.Element<?>, Object> appliedOptions,
         Function<String, Optional<Framebuffer>> getOrLoadOptionalFramebuffer,
-        Function<String, Optional<Texture>> getOrLoadPipelineOrResourcepackTexture,
+        Function<String, Optional<TextureHandle>> getOrLoadPipelineOrResourcepackTexture,
         BiFunction<String, Framebuffer, CompletableFuture<Program>> getOrLoadProgram,
         Pipeline.Passes passes,
         Executor localExecutor

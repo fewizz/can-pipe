@@ -102,7 +102,7 @@ public class Framebuffer extends RenderTarget {
         for (int i = 0; i < this.colorTextures.length; ++i) {
             var colorAttachment = this.colorAttachments.get(i);
 
-            this.colorTextures[i] = colorAttachment.texture.getTexture();
+            this.colorTextures[i] = colorAttachment.texture.texture();
             this.colorTextureViews[i] = ((GpuDeviceExtended) RenderSystem.getDevice()).canpipe_createTextureView(
                 this.colorTextures[i], colorAttachment.lod, 1, colorAttachment.baseLayer, colorAttachment.layerCount
             );
@@ -114,7 +114,7 @@ public class Framebuffer extends RenderTarget {
         }
 
         if (this.depthAttachment != null) {
-            this.depthTexture = this.depthAttachment.texture.getTexture();
+            this.depthTexture = this.depthAttachment.texture.texture();
             this.depthTextureView = ((GpuDeviceExtended) RenderSystem.getDevice()).canpipe_createTextureView(
                 this.depthTexture, this.depthAttachment.lod, 1, this.depthAttachment.baseLayer, this.depthAttachment.layerCount
             );

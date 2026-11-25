@@ -8,9 +8,10 @@ import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 
 import fewizz.canpipe.renderpearl.GpuDeviceExtended;
+import net.minecraft.client.renderer.texture.TextureHandle;
 
 
-public class Texture implements AutoCloseable {
+public class Texture implements AutoCloseable, TextureHandle {
     private final GpuSampler sampler;
     private GpuTexture texture;
     private GpuTextureView textureView;
@@ -37,16 +38,18 @@ public class Texture implements AutoCloseable {
         if (closeSampler) { this.sampler.close(); }
     }
 
-    public GpuSampler getSampler() {
-        return this.sampler;
-    }
-
-    public GpuTexture getTexture() {
+    public GpuTexture texture() {
         return this.texture;
     }
 
-    public GpuTextureView getTextureView() {
+    @Override
+    public GpuTextureView textureView() {
         return this.textureView;
+    }
+
+    @Override
+    public GpuSampler sampler() {
+        return this.sampler;
     }
 
     void onWindowSizeChanged() {

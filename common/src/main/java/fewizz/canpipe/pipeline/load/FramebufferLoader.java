@@ -38,7 +38,7 @@ public class FramebufferLoader {
             int layerCount = 1;
             int face = colorAttachmentJson.getInt("face", -1);
 
-            boolean cubemap = (texture.getTexture().usage() & GpuTexture.USAGE_CUBEMAP_COMPATIBLE) != 0;
+            boolean cubemap = (texture.texture().usage() & GpuTexture.USAGE_CUBEMAP_COMPATIBLE) != 0;
 
             if (face != -1) {
                 if (!cubemap) {
