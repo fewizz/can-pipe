@@ -189,8 +189,6 @@ public class MaterialProgramLoader {
 
         Collection<Material> materials;
 
-        // TODO
-
         materials = Set.of();
 
         if (originalRenderPipeline.getLocation().getNamespace().equals("minecraft")) {

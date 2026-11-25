@@ -22,7 +22,6 @@ import org.apache.commons.lang3.tuple.Pair;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.GpuFormat;
-import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 
 import blue.endless.jankson.JsonObject;
 import fewizz.canpipe.CanPipe;
@@ -30,8 +29,8 @@ import fewizz.canpipe.pipeline.Framebuffer;
 import fewizz.canpipe.pipeline.OptionGroup;
 import fewizz.canpipe.pipeline.Pass;
 import fewizz.canpipe.pipeline.Pipeline;
-import fewizz.canpipe.pipeline.Program;
 import fewizz.canpipe.pipeline.Pipeline.MaterialProgram;
+import fewizz.canpipe.pipeline.Program;
 import fewizz.canpipe.pipeline.RawPipeline;
 import fewizz.canpipe.pipeline.Texture;
 import fewizz.canpipe.renderpearl.GpuTextureViewExtended;
@@ -94,7 +93,7 @@ public class PipelineLodader {
             pipelineJson.getBoolean("enablePBR", false),
             pipelineJson.getInt("glslVersion", 330),
             (float) Math.toRadians(JanksonUtils.objectOrEmpty(pipelineJson, "sky").getFloat("defaultZenithAngle", 0.0F)),
-            pipelineJson.getBoolean("smoothBrightnessBidirectionaly", false),
+            pipelineJson.getBoolean("smoothBrightnessBidirectionaly" /* one l is missing :P */, false),
             pipelineJson.getInt("brightnessSmoothingFrames", 20),
             pipelineJson.getInt("rainSmoothingFrames", 500),
             pipelineJson.getInt("thunderSmoothingFrames", 500),

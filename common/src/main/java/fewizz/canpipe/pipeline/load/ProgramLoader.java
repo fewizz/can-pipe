@@ -77,7 +77,7 @@ public class ProgramLoader {
         ((RenderPipelineBuilderExtended) renderPipelineBuilder).canpipe_allowNoColorTargets();
 
         int colorAttachmentIndex = 0;
-        for (var colorAttachmentFormat : formats.getLeft()) {
+        for (var _ : formats.getLeft()) {
             renderPipelineBuilder.withColorTargetState(colorAttachmentIndex, new ColorTargetState(
                 Optional.empty(),  // no blend function
                 ColorTargetState.WRITE_ALL
