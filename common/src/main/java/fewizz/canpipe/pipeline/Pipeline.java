@@ -171,7 +171,7 @@ public class Pipeline implements AutoCloseable {
     private final Passes passes;
     private final Function<Identifier, Optional<String>> shaderSourceCache;
 
-    public final Map<Pair<List<GpuFormat>, RenderPipeline>, CompiledRenderPipeline> replacedRenderPipelines = new HashMap<>();
+    public final Map<Pair<RenderPassLayout.Subpass, RenderPipeline>, CompiledRenderPipeline> replacedRenderPipelines = new HashMap<>();
 
     public Pipeline(
         Identifier location,
@@ -378,27 +378,20 @@ public class Pipeline implements AutoCloseable {
         return provider;
     }
 
-    public CompiledRenderPipeline onRenderPassSetPipeline(RenderPipeline pipeline, List<GpuTextureView> attachmentTextureViews, RenderPassLayout.Subpass subpass) {
+    public CompiledRenderPipeline onRenderPassSetPipeline(RenderPipeline pipeline, RenderPassLayout.Subpass subpass) {
         boolean patchDepth = !this.settings.awareOfDepthRangeChanges;
-        boolean patchAttachment = (
-            subpass.colorAttachments().size() != pipeline.getColorTargetStates().size() ||
-            (!subpass.colorAttachments().isEmpty() && attachmentTextureViews.get(subpass.colorAttachments().getFirst()).texture().getFormat() != GpuFormat.RGBA8_UNORM)
-        );
+        boolean patchAttachment = (subpass.colorAttachments().size() != pipeline.getColorTargetStates().size());
 
         if (!patchAttachment && !patchDepth) { return null; }
 
-        List<GpuFormat> colorFormats = subpass.colorAttachments().intStream()
-            .mapToObj((int colorAttachmentIdx) -> attachmentTextureViews.get(colorAttachmentIdx).texture().getFormat()).toList();
-
-        return this.replacedRenderPipelines.computeIfAbsent(Pair.of(colorFormats, pipeline), _key -> {
+        return this.replacedRenderPipelines.computeIfAbsent(Pair.of(subpass, pipeline), _key -> {
             List<ColorTargetState> colorTargets = pipeline.getColorTargetStates();
             if (patchAttachment) {
                 colorTargets = new ArrayList<>();
                 for (int colorAttachmentIdx = 0; colorAttachmentIdx < subpass.colorAttachments().size(); ++colorAttachmentIdx) {
                     var attachmentIdx = subpass.colorAttachments().getByte(colorAttachmentIdx);
 
-                    var colorAttachmentTextureView  = attachmentTextureViews.get(attachmentIdx);
-                    var format = colorAttachmentTextureView.texture().getFormat();
+                    var format = subpass.renderPassLayout().attachmentFormats().get(attachmentIdx);
                     boolean blend = CanPipe.textureFormatSupportsBlending(format);
                     var colorTargetState = pipeline.getColorTargetStates().get(
                         colorAttachmentIdx < pipeline.getColorTargetStates().size() ? colorAttachmentIdx : 0  // questionable

@@ -36,6 +36,7 @@
         "PreparedRenderTypeMixin",
         "RenderPipelineBuilderAccessor",
         "RenderSetupAccessor",
+        "RenderSystemMixin",
         "RenderTypeAccessor",
         "RenderTypeMixin",
         "ScreenshotMixin",

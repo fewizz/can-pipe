@@ -27,7 +27,7 @@ public class FrontendRenderPassMixin {
 
     @Shadow public RenderPassLayout.Subpass activeSubpass() { return null; }
 
-    @ModifyVariable(
+    /*@ModifyVariable(
         method = "setPipeline",
         at = @At(
             value = "INVOKE",
@@ -48,6 +48,6 @@ public class FrontendRenderPassMixin {
             }
         }
         return compiledRenderPipeline;
-    }
+    }*/
 
 }
