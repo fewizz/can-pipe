@@ -71,6 +71,7 @@
         "renderpasslayout.GuiRendererMixin",
         "renderpasslayout.PostPassMixin",
 
+        "settings.AbstractScrollAreaAccessor",
         "settings.AbstractSelectionListAccessor",
         "settings.DebugEntrySimplePerformanceImpactorsMixin",
         "settings.VideoSettingsScreenMixin"

@@ -14,7 +14,9 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import com.google.common.collect.ImmutableList;
+import com.mojang.blaze3d.platform.cursor.CursorTypes;
 
+import fewizz.canpipe.mixin.settings.AbstractScrollAreaAccessor;
 import fewizz.canpipe.mixininterface.VideoSettingsScreenExtended;
 import fewizz.canpipe.pipeline.OptionGroup;
 import fewizz.canpipe.pipeline.Pipelines;
@@ -22,6 +24,7 @@ import fewizz.canpipe.pipeline.RawPipeline;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ComponentPath;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractCycleButton;
 import net.minecraft.client.gui.components.AbstractSliderButton;
@@ -125,20 +128,24 @@ public class PipelineOptionsScreen extends OptionsSubScreen {
         @Override
         protected void extractListBackground(final @NonNull GuiGraphicsExtractor graphics) {}
 
-        // TODO
-        /*@Override
-        protected void extractScrollbar(final @NonNull GuiGraphicsExtractor graphics, final int mouseX, final int mouseY) {
+        @Override
+        protected void extractScrollbar(final @NonNull GuiGraphicsExtractor graphics) {
             if (this.scrollable()) {
-                graphics.blitSprite(
-                    RenderPipelines.GUI_TEXTURED,
-                    Identifier.withDefaultNamespace("widget/scroller"),
-                    this.scrollBarX(),
-                    this.scrollBarY(),
-                    6,
-                    this.scrollerHeight()
-                );
+                int scrollbarX = this.scrollBarX();
+                int scrollerHeight = this.scrollerHeight();
+                int scrollerY = this.scrollBarY();
+
+                var settings = ((AbstractScrollAreaAccessor) this).canpipe_getScrollbarSettings();
+                boolean scrolling = ((AbstractScrollAreaAccessor) this).canpipe_getScrolling();
+
+                // this.extractBackground(graphics, scrollbarX);  Without background
+
+                graphics.blitSprite(GuiPipeline.TEXTURED, settings.scrollerSprite(), scrollbarX, scrollerY, this.scrollbarWidth(), scrollerHeight);
+                if (this.isOverScrollbar((double)graphics.mouseX(), (double)graphics.mouseY())) {
+                    graphics.requestCursor(scrolling ? CursorTypes.RESIZE_NS : CursorTypes.POINTING_HAND);
+                }
             }
-        }*/
+        }
 
         abstract static class Entry extends ContainerObjectSelectionList.Entry<Entry> {}
 
