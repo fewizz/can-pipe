@@ -23,7 +23,6 @@ import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 @Mixin(PreparedRenderType.class)
 public class PreparedRenderTypeMixin {
 
-    // TODO
     @WrapOperation(
         method = "draw",
         at = @At(

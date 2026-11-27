@@ -572,22 +572,6 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
         }
     }
 
-    // TODO
-    /*@ModifyExpressionValue(
-        method = "extractSectionDrawGroups",
-        at = @At(
-            value = "INVOKE",
-            target = "Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;getVertexFormatBinding(I)Lcom/mojang/blaze3d/vertex/VertexFormat;"
-        )
-    )
-    VertexFormat changeVertexSizeOnExtractSectionDrawGroups(VertexFormat vertexFormat) {
-        var p = Pipelines.getCurrent();
-        if (p != null) {
-            vertexFormat = CanPipe.VertexFormats.BLOCK;  // Used only for vertexFormat.getVertexSize()
-        }
-        return vertexFormat;
-    }*/
-
     @WrapOperation(
         method = "lambda$addMainPass$0",
         at = @At(
