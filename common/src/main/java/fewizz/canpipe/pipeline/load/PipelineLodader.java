@@ -2,6 +2,7 @@ package fewizz.canpipe.pipeline.load;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,7 +15,6 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.tuple.Pair;
@@ -34,56 +34,16 @@ import fewizz.canpipe.pipeline.Program;
 import fewizz.canpipe.pipeline.RawPipeline;
 import fewizz.canpipe.pipeline.Texture;
 import fewizz.canpipe.renderpearl.GpuTextureViewExtended;
+import fewizz.canpipe.renderpearl.mixin.PipelineCacheAccessor;
+import fewizz.canpipe.renderpearl.mixin.RenderSystemAccessor;
 import fewizz.canpipe.util.JanksonUtils;
 import fewizz.canpipe.util.MoonPhasesTexture;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.resources.Identifier;
 
 public class PipelineLodader {
-
-    private static final RenderPipeline[] RENDER_PIPELINES_TO_REPLACE = new RenderPipeline[] {
-        // TODO
-        // ChunkSectionLayer.SOLID.pipeline(true, true, false, false, null, false),
-        // ChunkSectionLayer.CUTOUT.pipeline(true, true, false, false, null, false),
-        // ChunkSectionLayer.TRANSLUCENT.pipeline(true, true, false, false, null, false)
-        /*RenderPipelines.SOLID_BLOCK, RenderPipelines.SOLID_TERRAIN, RenderPipelines.SOLID_TERRAIN_MULTIDRAW,
-        RenderPipelines.CUTOUT_BLOCK, RenderPipelines.CUTOUT_TERRAIN, RenderPipelines.CUTOUT_TERRAIN_MULTIDRAW,
-        RenderPipelines.TRANSLUCENT_BLOCK, RenderPipelines.TRANSLUCENT_TERRAIN, RenderPipelines.TRANSLUCENT_TERRAIN_MULTIDRAW,
-        RenderPipelines.BEACON_BEAM_OPAQUE,
-        RenderPipelines.BEACON_BEAM_TRANSLUCENT,
-
-        RenderPipelines.ARMOR_CUTOUT_NO_CULL,
-        RenderPipelines.ARMOR_DECAL_CUTOUT_NO_CULL,
-
-        RenderPipelines.ENTITY_SOLID,
-        RenderPipelines.ENTITY_SOLID_Z_OFFSET_FORWARD,
-        RenderPipelines.ENTITY_CUTOUT_CULL,
-        RenderPipelines.ENTITY_CUTOUT,
-        RenderPipelines.ENTITY_CUTOUT_Z_OFFSET,
-        RenderPipelines.ENTITY_CUTOUT_DISSOLVE,
-        RenderPipelines.ENTITY_TRANSLUCENT,
-        RenderPipelines.ENTITY_TRANSLUCENT_EMISSIVE,
-        RenderPipelines.ENTITY_TRANSLUCENT_CULL,
-        RenderPipelines.BANNER_PATTERN,
-
-        RenderPipelines.ITEM_CUTOUT,
-        RenderPipelines.ITEM_CUTOUT_GLINT,
-        RenderPipelines.ITEM_CUTOUT_GLINT_SPECIAL,
-        RenderPipelines.ITEM_TRANSLUCENT,
-        RenderPipelines.ITEM_TRANSLUCENT_GLINT,
-        RenderPipelines.ITEM_TRANSLUCENT_GLINT_SPECIAL,
-
-        RenderPipelines.EYES,
-
-        RenderPipelines.LEASH,
-
-        RenderPipelines.OPAQUE_PARTICLE,
-        RenderPipelines.TRANSLUCENT_PARTICLE,
-
-        RenderPipelines.TEXT,
-        RenderPipelines.TEXT_POLYGON_OFFSET*/
-    };
 
 
     public static Pipeline load(RawPipeline rawPipeline, Map<OptionGroup.Element<?>, Object> appliedOptions) throws Throwable {
@@ -133,6 +93,25 @@ public class PipelineLodader {
             });
             return Optional.ofNullable(source);
         };
+
+        var currentVanillaPipelineCache = ((PipelineCacheAccessor) RenderSystemAccessor.canpipe_getCurrentPipelineCache()).canpipe_getCache();
+
+        // Not necessary
+        // Preloading *some* MaterialProgramProviders, or more specifically, precompiling from glsl to spv
+        List<RenderPipeline> renderPipelinesToReplace = currentVanillaPipelineCache.keySet().stream()
+            .map(k -> k.pipeline())
+            .filter(p ->
+                p.getLocation().getNamespace().equals("minecraft") &&
+                !p.getLocation().getPath().contains("_glint") && (
+                    // p.getLocation().getPath().startsWith("pipeline/terrain_") ||
+                    p.getLocation().getPath().startsWith("pipeline/entity_") ||
+                    p.getLocation().getPath().startsWith("pipeline/particles_") ||
+                    p.getLocation().getPath().startsWith("pipeline/lines_") ||
+                    p.getLocation().getPath().startsWith("pipeline/item_")
+                ) &&
+                p != RenderPipelines.ENTITY_OUTLINE_BLIT
+            )
+            .toList();
 
         try {
 
@@ -243,7 +222,7 @@ public class PipelineLodader {
             var shadowsAndFutureMaterialProgram = loadShadowsAndMaterialProgram(
                 rawPipeline, pipelineJson, shadowsJson, appliedOptions,
                 getShaderSource, getOrLoadFramebuffer, getOrLoadPipelineOrResourcepackTexture,
-                framebuffers, settings, localExecutor
+                framebuffers, settings, renderPipelinesToReplace, localExecutor
             );
             shadows = shadowsAndFutureMaterialProgram.getLeft();
             materialProgramLoadersAreReady = CompletableFuture.allOf(materialProgramLoadersAreReady, shadowsAndFutureMaterialProgram.getRight());
@@ -255,7 +234,8 @@ public class PipelineLodader {
         {
             var materialProgramAndFuture = loadMaterialProgram(
                 rawPipeline, pipelineJson, appliedOptions,
-                getShaderSource, getOrLoadFramebuffer, getOrLoadPipelineOrResourcepackTexture, settings, shadows, localExecutor
+                getShaderSource, getOrLoadFramebuffer, getOrLoadPipelineOrResourcepackTexture, settings, shadows,
+                renderPipelinesToReplace, localExecutor
             );
             materialProgram = materialProgramAndFuture.getLeft();
             materialProgramLoadersAreReady = materialProgramAndFuture.getRight();
@@ -371,6 +351,7 @@ public class PipelineLodader {
         Function<String, Optional<TextureHandle>> getOrLoadPipelineOrResourcepackTexture,
         Pipeline.Settings settings,
         Pipeline.Shadows shadows,
+        Collection<RenderPipeline> renderPipelinesToReplace,
         Executor localExecutor
     ) {
         JsonObject materialProgramJson = JanksonUtils.objectOrThrow(pipelineJson, "materialProgram");
@@ -387,7 +368,7 @@ public class PipelineLodader {
         try (MaterialProgram materialProgram = new MaterialProgram(new HashMap<>(), samplers, new HashMap<>(), vertexShaderLocation, fragmentShaderLocation)) {
 
         CompletableFuture<Void> materialProgramLoadersAreReady = CompletableFuture.allOf(
-            Stream.of(RENDER_PIPELINES_TO_REPLACE)
+            renderPipelinesToReplace.stream()
             .map(
                 renderPipeline -> MaterialProgramLoader.load(
                     renderPipeline, settings, false, shadows,
@@ -439,6 +420,7 @@ public class PipelineLodader {
         Function<String, Optional<TextureHandle>> getOrLoadPipelineOrResourcepackTexture,
         Map<String, Framebuffer> framebuffers,
         Pipeline.Settings settings,
+        Collection<RenderPipeline> renderPipelinesToReplace,
         Executor localExecutor
     ) {
         Framebuffer shadowFramebuffer = getOrLoadFramebuffer.apply(shadowsJson.get(String.class, "framebuffer"));
@@ -496,7 +478,7 @@ public class PipelineLodader {
         }
 
         return Pair.of(shadows, CompletableFuture.allOf(
-            Stream.of(RENDER_PIPELINES_TO_REPLACE)
+            renderPipelinesToReplace.stream()
             .map(
                 renderPipeline -> MaterialProgramLoader.load(
                     renderPipeline, settings, true, shadows,

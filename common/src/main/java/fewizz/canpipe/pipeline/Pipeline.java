@@ -280,19 +280,6 @@ public class Pipeline implements AutoCloseable {
         Profiler.get().pop();
     }
 
-    public MaterialProgramProvider getMaterialProgramProvider(RenderPipeline renderPipeline) {
-        Minecraft mc = Minecraft.getInstance();
-        boolean isRenderingShadows = ((LevelRendererExtended) mc.levelRenderer).canpipe_getCurrentShadowCascadeIdx() >= 0;
-        var materialProgram = !isRenderingShadows ? this.materialProgram : this.shadows.materialProgram;
-
-        var provider = materialProgram.providers.computeIfAbsent(renderPipeline, k -> {
-            return MaterialProgramLoader.load(
-                renderPipeline, this.settings, isRenderingShadows, this.shadows, materialProgram, this.options, this.appliedOptions, this.shaderSourceCache
-            ).join();
-        });
-        return provider;
-    }
-
     public static void bindSpritesExtentsSampler(RenderPass renderPass, @Nullable GpuTextureView sampler0) {
         var mc = Minecraft.getInstance();
         MutableObject<TextureAtlas> atlas = new MutableObject<>();
@@ -376,6 +363,19 @@ public class Pipeline implements AutoCloseable {
     public Framebuffer shadowFramebufferOr(Framebuffer or) {
         int cascade = ((LevelRendererExtended) Minecraft.getInstance().levelRenderer).canpipe_getCurrentShadowCascadeIdx();
         return cascade >= 0 ? this.shadows.framebuffers.get(cascade) : or;
+    }
+
+    public MaterialProgramProvider getMaterialProgramProvider(RenderPipeline renderPipeline) {
+        Minecraft mc = Minecraft.getInstance();
+        boolean isRenderingShadows = ((LevelRendererExtended) mc.levelRenderer).canpipe_getCurrentShadowCascadeIdx() >= 0;
+        var materialProgram = !isRenderingShadows ? this.materialProgram : this.shadows.materialProgram;
+
+        var provider = materialProgram.providers.computeIfAbsent(renderPipeline, k -> {
+            return MaterialProgramLoader.load(
+                renderPipeline, this.settings, isRenderingShadows, this.shadows, materialProgram, this.options, this.appliedOptions, this.shaderSourceCache
+            ).join();
+        });
+        return provider;
     }
 
     public CompiledRenderPipeline onRenderPassSetPipeline(RenderPipeline pipeline, List<GpuTextureView> attachmentTextureViews, RenderPassLayout.Subpass subpass) {
