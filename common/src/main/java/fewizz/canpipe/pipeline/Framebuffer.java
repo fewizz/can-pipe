@@ -1,17 +1,13 @@
 package fewizz.canpipe.pipeline;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
-import org.apache.commons.lang3.tuple.Pair;
-import org.jetbrains.annotations.Nullable;
 import org.joml.Vector4f;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
@@ -153,14 +149,6 @@ public class Framebuffer extends RenderTarget {
     @Override
     public boolean hasDepth() {
         return this.depthTexture != null;
-    }
-
-    public Pair<List<GpuFormat>, @Nullable GpuFormat> getFormats() {
-        List<GpuFormat> result = new ArrayList<>();
-        for (var a : this.colorTextures) {
-            result.add(a.getFormat());
-        }
-        return Pair.of(result, this.depthTexture != null ? this.depthTexture.getFormat() : null);
     }
 
 }

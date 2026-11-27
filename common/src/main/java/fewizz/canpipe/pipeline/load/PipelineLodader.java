@@ -268,7 +268,14 @@ public class PipelineLodader {
         BiFunction<String, Framebuffer, CompletableFuture<Program>> getOrLoadProgram = (String name, Framebuffer fb) -> {
             RenderSystem.assertOnRenderThread();
 
-            return futurePrograms.computeIfAbsent(Pair.of(name, fb.getFormats()), _name -> {
+            Pair<List<GpuFormat>, GpuFormat> formats; {
+                List<GpuFormat> colorFormats = new ArrayList<>();
+                for (var a : fb.colorTextures) { colorFormats.add(a.getFormat()); }
+                GpuFormat depthFormat = fb.getDepthTexture() != null ? fb.getDepthTexture().getFormat() : null;
+                formats = Pair.of(colorFormats, depthFormat);
+            }
+
+            return futurePrograms.computeIfAbsent(Pair.of(name, formats), _ -> {
                 List<JsonObject> programsJsons = JanksonUtils.listOfObjects(pipelineJson, "programs");
                 Optional<JsonObject> programJson = programsJsons.stream().filter(program -> JanksonUtils.stringOrThrow(program, "name").equals(name)).findFirst();
                 if (programJson.isEmpty()) {
