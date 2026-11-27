@@ -644,6 +644,10 @@ public class MaterialProgramLoader {
         var alphaCutoutValueStr = originalRenderPipeline.getShaderDefines().values().get("ALPHA_CUTOUT");
         Float alphaCutout = alphaCutoutValueStr != null ? Float.parseFloat(alphaCutoutValueStr) : null;
 
+        if (alphaCutout == null && originalRenderPipeline.getVertexFormatBinding(0) == DefaultVertexFormat.PARTICLE) {
+            alphaCutout = 0.1F;
+        }
+
         var fragmentSrcBuilder = new StringBuilder();
 
         fragmentSrcBuilder.append("#define CANPIPE_MATERIAL_SHADER\n");
