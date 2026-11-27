@@ -247,7 +247,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
             profiler.popPush("prepare frame");
             FeatureRenderDispatcher.PreparedFrame featureFrame = this.featureRenderDispatcher.prepareFrame(submitNodeStorage);
 
-            var descriptor = RenderPassDescriptor.builder(() -> "Shadow Framebuffer "+this.canpipe_currentShadowCascadeIdx, fb.layout);
+            var descriptor = RenderPassDescriptor.builder(() -> "Shadow Cascade #"+this.canpipe_currentShadowCascadeIdx, fb.layout);
             for (var colorAttachment : fb.colorTextureViews) { descriptor.withAttachment(colorAttachment); }
             if (fb.getDepthTextureView() != null) { descriptor.withAttachment(fb.getDepthTextureView(), 1.0F); }
 
@@ -306,7 +306,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
         if (p != null) {
             final Framebuffer fb = p.shadowFramebufferOr(p.targets.solid());
 
-            var descriptor = RenderPassDescriptor.builder(fb.layout);
+            var descriptor = RenderPassDescriptor.builder(() -> "Main", fb.layout);
             for (var colorAttachment : fb.colorTextureViews) { descriptor.withAttachment(colorAttachment); }
             if (fb.getDepthTextureView() != null) { descriptor.withAttachment(fb.getDepthTextureView()); }
 

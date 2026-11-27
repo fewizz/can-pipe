@@ -20,7 +20,6 @@ import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 
 import fewizz.canpipe.CanPipe;
 import fewizz.canpipe.mixininterface.LevelRendererExtended;
-import fewizz.canpipe.pipeline.Framebuffer;
 import fewizz.canpipe.pipeline.MaterialProgramProvider;
 import fewizz.canpipe.pipeline.Pipeline;
 import fewizz.canpipe.pipeline.Pipelines;
@@ -65,8 +64,7 @@ public class QuadParticleFeatureRendererMixin {
         if (p != null) {
             MaterialProgramProvider provider = p.getMaterialProgramProvider(pipeline);
             if (provider != null) {
-                Framebuffer fb = p.shadowFramebufferOr(entry.getKey().translucent() ? p.targets.translucentParticles() : p.targets.solid());
-                return provider.getOrCreateCompiledRenderPipeline(fb.getFormats());
+                return provider.getOrCreateCompiledRenderPipeline(subpass);
             }
         }
         return operation.call(pipeline, subpass);

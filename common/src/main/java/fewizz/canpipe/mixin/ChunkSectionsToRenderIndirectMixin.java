@@ -41,8 +41,7 @@ public class ChunkSectionsToRenderIndirectMixin {
         if (p != null) {
             MaterialProgramProvider provider = p.getMaterialProgramProvider(pipeline);
             if (provider != null) {
-                Framebuffer fb = p.shadowFramebufferOr(layer.translucent() ? p.targets.translucentTerrain() : p.targets.solid());
-                return provider.getOrCreateCompiledRenderPipeline(fb.getFormats());
+                return provider.getOrCreateCompiledRenderPipeline(subpass);
             }
         }
         return operation.call(pipeline, subpass);

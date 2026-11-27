@@ -2,21 +2,16 @@ package fewizz.canpipe.pipeline;
 
 import java.io.Closeable;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-
-import org.apache.commons.lang3.tuple.Pair;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 
-import fewizz.canpipe.CanPipe;
 import fewizz.canpipe.mixin.RenderPipelineBuilderAccessor;
 import fewizz.canpipe.renderpearl.RenderPipelineBuilderExtended;
 import net.minecraft.resources.Identifier;
@@ -26,7 +21,7 @@ public class MaterialProgramProvider implements Closeable {
     @SuppressWarnings("unused") private final Identifier id;
     private final RenderPipeline.Builder pipelineBuilder;
     private final RenderPipeline originalRenderPipeline;
-    private final Map<Pair<List<GpuFormat>, GpuFormat>, CompiledRenderPipeline> renderPipelinesPerFormat = new HashMap<>();
+    private final Map<RenderPassLayout.Subpass, CompiledRenderPipeline> renderPipelinesPerFormat = new HashMap<>();
 
     private final CompiledRenderPipeline.CreateInfo createInfo;
 
@@ -41,36 +36,27 @@ public class MaterialProgramProvider implements Closeable {
         this.createInfo = createInfo;
     }
 
-    public CompiledRenderPipeline getOrCreateCompiledRenderPipeline(Pair<List<GpuFormat>, GpuFormat> formats) {
-        return this.renderPipelinesPerFormat.computeIfAbsent(formats, (_formats) -> {
+    public CompiledRenderPipeline getOrCreateCompiledRenderPipeline(RenderPassLayout.Subpass subpass) {
+        return this.renderPipelinesPerFormat.computeIfAbsent(subpass, (_formats) -> {
 
             ((RenderPipelineBuilderExtended) this.pipelineBuilder).canpipe_resetActiveColorTargetStateCount();
 
-            var colorFormats = formats.getLeft();
-            var originalBlendFunction = this.originalRenderPipeline.getColorTargetStates().get(0).blendFunction();
+            for (int i = 0; i < subpass.colorAttachments().size(); ++i) {
+                ColorTargetState originalColorTargetState = null;
 
-            for (int i = 0; i < colorFormats.size(); ++i) {
-                var format = colorFormats.get(i);
-                if (format != null) {
-                    boolean blend = CanPipe.textureFormatSupportsBlend(format);
-                    pipelineBuilder.withColorTargetState(
-                        i,
-                        new ColorTargetState(blend ? originalBlendFunction : Optional.empty(), ColorTargetState.WRITE_ALL)
-                    );
+                if (i < this.originalRenderPipeline.getColorTargetStates().size()) {
+                    originalColorTargetState = this.originalRenderPipeline.getColorTargetStates().get(i);
+                }
+
+                if (originalColorTargetState != null) {
+                    pipelineBuilder.withColorTargetState(i, originalColorTargetState);
                 }
                 else {
-                    pipelineBuilder.withUnusedColorTargetState(i);
+                    pipelineBuilder.withColorTargetState(i, new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_ALL));
                 }
             }
 
             RenderPipeline renderPipeline = pipelineBuilder.build();
-
-            var layoutBuilder = RenderPassLayout.builder("XXXX");
-            var subpassBuilder = layoutBuilder.withSubpass("YYYY");
-            for (var colorAttachment : formats.getLeft()) { subpassBuilder.withColorAttachment(layoutBuilder.withAttachment(colorAttachment)); }
-            if (formats.getRight() != null) { subpassBuilder.withDepthAttachment(layoutBuilder.withAttachment(formats.getRight())); }
-
-            var layout = layoutBuilder.build();
 
             // Sorry for stutters here
             var pending = RenderSystem.getDevice().compilePipeline(new CompiledRenderPipeline.CreateInfo(
@@ -85,7 +71,7 @@ public class MaterialProgramProvider implements Closeable {
                 this.createInfo.cull(),
                 renderPipeline.getColorTargetStates(),
                 this.createInfo.primitiveTopology(),
-                layout.subpass(0)
+                subpass
             ));
 
             return pending.finishCompile();  // and here

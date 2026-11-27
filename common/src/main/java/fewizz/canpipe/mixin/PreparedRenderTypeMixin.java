@@ -1,6 +1,5 @@
 package fewizz.canpipe.mixin;
 
-import org.apache.commons.lang3.tuple.Pair;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -17,7 +16,6 @@ import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import fewizz.canpipe.pipeline.MaterialProgramProvider;
 import fewizz.canpipe.pipeline.Pipeline;
 import fewizz.canpipe.pipeline.Pipelines;
-import fewizz.canpipe.renderpearl.mixin.FrontendRenderPassAccessor;
 import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 
 @Mixin(PreparedRenderType.class)
@@ -40,10 +38,7 @@ public class PreparedRenderTypeMixin {
         if (p != null) {
             MaterialProgramProvider provider = p.getMaterialProgramProvider(pipeline);
             if (provider != null) {
-                var attachments = ((FrontendRenderPassAccessor) renderPass).canpipe_getAttachmentTextureViews();
-                var colorFormats = subpass.colorAttachments().intStream().mapToObj(idx -> attachments.get(idx).texture().getFormat()).toList();
-                var depthFormat = subpass.depthStencilAttachment() != -1 ? attachments.get(subpass.depthStencilAttachment()).texture().getFormat() : null;
-                return provider.getOrCreateCompiledRenderPipeline(Pair.of(colorFormats, depthFormat));
+                return provider.getOrCreateCompiledRenderPipeline(subpass);
             }
         }
         return operation.call(pipeline, subpass);

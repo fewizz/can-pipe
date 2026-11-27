@@ -60,8 +60,6 @@ public class ProgramLoader {
         var vertexLocation = Identifier.parse(json.get(String.class, "vertexSource"));
         var fragmentLocation = Identifier.parse(json.get(String.class, "fragmentSource"));
 
-        var formats = framebuffer.getFormats();
-
         var renderPipelineBuilder = RenderPipeline.builder()
             .withLocation(pipelineLocation.withSuffix("-"+name))
             .withVertexShader(vertexLocation)
@@ -77,7 +75,7 @@ public class ProgramLoader {
         ((RenderPipelineBuilderExtended) renderPipelineBuilder).canpipe_allowNoColorTargets();
 
         int colorAttachmentIndex = 0;
-        for (var _ : formats.getLeft()) {
+        for (var _ : framebuffer.colorAttachments) {
             renderPipelineBuilder.withColorTargetState(colorAttachmentIndex, new ColorTargetState(
                 Optional.empty(),  // no blend function
                 ColorTargetState.WRITE_ALL

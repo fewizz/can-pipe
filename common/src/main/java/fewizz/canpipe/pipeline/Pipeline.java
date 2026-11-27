@@ -399,7 +399,7 @@ public class Pipeline implements AutoCloseable {
 
                     var colorAttachmentTextureView  = attachmentTextureViews.get(attachmentIdx);
                     var format = colorAttachmentTextureView.texture().getFormat();
-                    boolean blend = CanPipe.textureFormatSupportsBlend(format);
+                    boolean blend = CanPipe.textureFormatSupportsBlending(format);
                     var colorTargetState = pipeline.getColorTargetStates().get(
                         colorAttachmentIdx < pipeline.getColorTargetStates().size() ? colorAttachmentIdx : 0  // questionable
                     );

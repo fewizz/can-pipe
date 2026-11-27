@@ -260,7 +260,7 @@ public class CanPipe {
         return op;
     }
 
-    public static boolean textureFormatSupportsBlend(GpuFormat format) {
+    public static boolean textureFormatSupportsBlending(GpuFormat format) {
         return
             format.componentType() != GpuFormat.ComponentType.SINT_8 &&
             format.componentType() != GpuFormat.ComponentType.UINT_8 &&
