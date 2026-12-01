@@ -29,7 +29,10 @@ import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.extract.LevelExtractor;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.minecraft.client.renderer.state.level.ParticlesRenderState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.util.profiling.ProfilerFiller;
+import net.minecraft.world.level.LightLayer;
 
 @Mixin(LevelExtractor.class)
 public class LevelExtractorMixin {
@@ -54,11 +57,42 @@ public class LevelExtractorMixin {
         @Local(ordinal = 0) float dt
     ) {
         Pipeline p = Pipelines.getCurrent();
-        if (p == null || p.shadows == null) { return; }
+        if (p == null) { return; }
+
+        final Minecraft mc = Minecraft.getInstance();
+        final LevelRenderStateExtended lrse = (LevelRenderStateExtended) this.levelRenderState;
+
+        var eyePosBlockPos = BlockPos.containing(mc.player.getEyePosition());
+
+        float blockLight = mc.level.getLightEngine().getLayerListener(LightLayer.BLOCK).getLightValue(eyePosBlockPos) / 15.0F;
+        int skyLightInt = mc.level.getLightEngine().getLayerListener(LightLayer.SKY).getLightValue(eyePosBlockPos);
+        float skyLight = Math.max(0, skyLightInt - mc.level.getSkyDarken()) / 15.0F;
+
+        float brightnessDelta = 1.0F - (float) Math.pow(Math.E, -1.0 / p.settings.brightnessSmoothingFrames());
+        float smoothedBlockLight = lrse.canpipe_getSmoothedEyeBlockLight();
+        float smoothedSkyLight = lrse.canpipe_getSmoothedEyeSkyLight();
+
+        lrse.canpipe_setEyeBlockLight(blockLight);
+        lrse.canpipe_setEyeSkyLight(skyLight);
+
+        lrse.canpipe_setSmoothedEyeBlockLight(
+            blockLight > smoothedBlockLight && !p.settings.smoothBrightnessBidirectionally() ? blockLight : Mth.lerp(brightnessDelta, smoothedBlockLight, blockLight)
+        );
+
+        lrse.canpipe_setSmoothedEyeSkyLight(
+            skyLight > smoothedSkyLight && !p.settings.smoothBrightnessBidirectionally() ? skyLight : Mth.lerp(brightnessDelta, smoothedSkyLight, skyLight)
+        );
+
+        float rainDelta = 1.0F - (float) Math.pow(Math.E, -1.0 / p.settings.rainSmoothingFrames());
+        float thunderDelta = 1.0F - (float) Math.pow(Math.E, -1.0 / p.settings.thunderSmoothingFrames());
+
+        lrse.canpipe_setSmoothedRainGradient(Mth.lerp(rainDelta, lrse.canpipe_getSmoothedRainGradient(), mc.level.getRainLevel(this.levelRenderState.worldPartialTicks)));
+        lrse.canpipe_setSmoothedThunderGradient(Mth.lerp(thunderDelta, lrse.canpipe_getSmoothedThunderGradient(), mc.level.getThunderLevel(this.levelRenderState.worldPartialTicks)));
+
+        if (p.shadows == null) { return; }
 
         GameRendererExtended gre = (GameRendererExtended) this.minecraft.gameRenderer;
         LevelRendererExtended lre = (LevelRendererExtended) this.minecraft.levelRenderer;
-        LevelRenderStateExtended lrse = ((LevelRenderStateExtended) this.levelRenderState);
 
         try {
             lre.canpipe_setCurrentShadowCascadeIdx(0);
