@@ -12,7 +12,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import fewizz.canpipe.mixininterface.LevelRenderStateExtended;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
-import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.minecraft.client.renderer.state.level.ParticlesRenderState;
@@ -20,7 +19,6 @@ import net.minecraft.client.renderer.state.level.ParticlesRenderState;
 @Mixin(LevelRenderState.class)
 public class LevelRenderStateMixin implements LevelRenderStateExtended {
 
-    @Unique private ChunkSectionsToRender[] canpipe_chunkSectionsToRender;
     @Unique private List<EntityRenderState>[] canpipe_entityRenderStates;
     @Unique private List<BlockEntityRenderState>[] canpipe_blockEntityRenderStates;
     @Unique private ParticlesRenderState[] canpipe_particlesRenderStates;
@@ -28,8 +26,6 @@ public class LevelRenderStateMixin implements LevelRenderStateExtended {
     @SuppressWarnings("unchecked")
     @Inject(method = "<init>", at = @At("RETURN"))
     void onInit(CallbackInfo ci) {
-        this.canpipe_chunkSectionsToRender = new ChunkSectionsToRender[4];
-
         this.canpipe_entityRenderStates =
             Stream.generate(() -> new ArrayList<EntityRenderState>())
             .limit(4).toArray(List[]::new);
@@ -41,11 +37,6 @@ public class LevelRenderStateMixin implements LevelRenderStateExtended {
         this.canpipe_particlesRenderStates = 
             Stream.generate(() -> new ParticlesRenderState())
             .limit(4).toArray(ParticlesRenderState[]::new);
-    }
-
-    @Override
-    public ChunkSectionsToRender[] canpipe_getChunkSectionsToRender() {
-        return this.canpipe_chunkSectionsToRender;
     }
 
     @Override
