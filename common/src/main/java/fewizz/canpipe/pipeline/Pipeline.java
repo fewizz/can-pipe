@@ -371,9 +371,15 @@ public class Pipeline implements AutoCloseable {
         var materialProgram = !isRenderingShadows ? this.materialProgram : this.shadows.materialProgram;
 
         var provider = materialProgram.providers.computeIfAbsent(renderPipeline, k -> {
-            return MaterialProgramLoader.load(
-                renderPipeline, this.settings, isRenderingShadows, this.shadows, materialProgram, this.options, this.appliedOptions, this.shaderSourceCache
-            ).join();
+            try {
+                return MaterialProgramLoader.load(
+                    renderPipeline, this.settings, isRenderingShadows, this.shadows, materialProgram, this.options, this.appliedOptions, this.shaderSourceCache
+                ).join();
+            } catch(Throwable e) {
+                Pipelines.onPipelineLoadingError(this.location, e);
+                Pipelines.apply(null);
+                return null;
+            }
         });
         return provider;
     }

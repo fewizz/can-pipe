@@ -44,8 +44,8 @@ final public class Pipelines implements PreparableReloadListener {
     public static final Map<Identifier, RawPipeline> RAW_PIPELINES = new LinkedHashMap<>();
 
     private static @Nullable RawPipeline currentRaw = null;
-    private static @Nullable Throwable loadingError = null;
     private static @Nullable Pipeline current = null;
+    static @Nullable Throwable loadingError = null;
 
     public static @Nullable Pipeline getCurrent() { return current;}
     public static @Nullable RawPipeline getCurrentRaw() { return currentRaw; }
@@ -138,15 +138,14 @@ final public class Pipelines implements PreparableReloadListener {
             try {
                 loadedPipeline = PipelineLodader.load(raw, appliedOptions);
             } catch (Throwable e) {
-                CanPipe.LOGGER.error("Couldn't load pipeline \""+raw.location+"\"", e);
-                Pipelines.loadingError = e;
+                onPipelineLoadingError(raw.location, e);
             }
         }
 
         Pipelines.apply(loadedPipeline);
     }
 
-    public static void apply(Pipeline loadedPipeline) {
+    public static void apply(@Nullable Pipeline loadedPipeline) {
         Minecraft mc = Minecraft.getInstance();
 
         ((GameRendererExtended) mc.gameRenderer).canpipe_setMainRenderTargetOverride(
@@ -232,6 +231,11 @@ final public class Pipelines implements PreparableReloadListener {
         }
 
         loadAndApply(selected, null);
+    }
+
+    static void onPipelineLoadingError(Identifier id, Throwable e) {
+        CanPipe.LOGGER.error("Couldn't load pipeline \""+id+"\"", e);
+        Pipelines.loadingError = e;
     }
 
     @Override
