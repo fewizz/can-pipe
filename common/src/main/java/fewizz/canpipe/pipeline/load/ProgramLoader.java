@@ -12,7 +12,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
@@ -23,6 +22,7 @@ import fewizz.canpipe.CanPipe;
 import fewizz.canpipe.Uniforms;
 import fewizz.canpipe.pipeline.Framebuffer;
 import fewizz.canpipe.pipeline.OptionGroup;
+import fewizz.canpipe.pipeline.Program;
 import fewizz.canpipe.renderpearl.ExtraPipelineBuilderOptions;
 import fewizz.canpipe.renderpearl.PipelineBuilderExtended;
 import fewizz.canpipe.renderpearl.RenderPipelineBuilderExtended;
@@ -42,7 +42,7 @@ public class ProgramLoader {
 
     private ProgramLoader() {}
 
-    public static CompletableFuture<CompiledRenderPipeline> load(
+    public static CompletableFuture<Program> load(
         JsonObject json,
         Identifier pipelineLocation,
         Function<Identifier, Optional<String>> getShaderSource,
@@ -181,7 +181,7 @@ public class ProgramLoader {
                 CanPipe::onSpvCompilationError
             )
         ).thenApplyAsync(
-            pending -> pending.finishCompile(),
+            pending -> new Program(name, pipeline, pending.finishCompile(), samplers),
             executor
         );
     }

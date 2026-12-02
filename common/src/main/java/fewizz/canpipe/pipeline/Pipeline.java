@@ -138,7 +138,7 @@ public class Pipeline implements AutoCloseable {
     public final @Nullable Shadows shadows;
     public final MaterialProgram materialProgram;
 
-    private final Map<Pair<String, Pair<List<GpuFormat>, GpuFormat>>, CompiledRenderPipeline> programs;
+    private final Map<Pair<String, Pair<List<GpuFormat>, GpuFormat>>, Program> programs;
     private final Map<String, Texture> textures;
     private final Map<String, Framebuffer> framebuffers;
     private final Passes passes;
@@ -156,7 +156,7 @@ public class Pipeline implements AutoCloseable {
         MaterialProgram materialProgram,
         Map<String, Texture> textures,
         Map<String, Framebuffer> framebuffers,
-        Map<Pair<String, Pair<List<GpuFormat>, GpuFormat>>, CompiledRenderPipeline> programs
+        Map<Pair<String, Pair<List<GpuFormat>, GpuFormat>>, Program> programs
     ) {
         this.location = location;
         this.appliedOptions = appliedOptions;
@@ -179,7 +179,7 @@ public class Pipeline implements AutoCloseable {
         this.framebuffers.values().forEach(Framebuffer::destroyBuffers);
         this.textures.values().forEach(Texture::close);
 
-        this.programs.values().stream().forEach(CompiledRenderPipeline::close);
+        this.programs.values().stream().forEach(Program::close);
 
         this.replacedRenderPipelines.values().forEach(CompiledRenderPipeline::close);
         this.materialProgram.close();

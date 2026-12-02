@@ -11,13 +11,12 @@ import java.util.function.Function;
 
 import org.joml.Vector2i;
 
-import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
-
 import blue.endless.jankson.JsonObject;
 import fewizz.canpipe.CanPipe;
 import fewizz.canpipe.pipeline.ClearPass;
 import fewizz.canpipe.pipeline.Framebuffer;
 import fewizz.canpipe.pipeline.Pass;
+import fewizz.canpipe.pipeline.Program;
 import fewizz.canpipe.pipeline.ProgramPass;
 import fewizz.canpipe.util.JanksonUtils;
 import net.minecraft.client.renderer.texture.AbstractTexture;
@@ -30,7 +29,7 @@ public class PassLoader {
         JsonObject json,
         Function<String, Object> optionValueByName,
         Function<String, Optional<Framebuffer>> getOrLoadOptionalFramebuffer,
-        BiFunction<String, Framebuffer, CompletableFuture<CompiledRenderPipeline>> getOrLoadProgram,
+        BiFunction<String, Framebuffer, CompletableFuture<Program>> getOrLoadProgram,
         Function<String, Optional<AbstractTexture>> getOrLoadPipelineOrResourcepackTexture,
         Executor executor
     ) {
@@ -75,8 +74,8 @@ public class PassLoader {
         var futureCompiledRenderPipeline = getOrLoadProgram.apply(programName, framebuffer.get());
 
         return futureCompiledRenderPipeline.thenApplyAsync(
-            (CompiledRenderPipeline compiledRenderPipeline) -> {
-                return Optional.of(new ProgramPass(id, framebuffer.get(), compiledRenderPipeline, samplerTextures, extent, lod, layer));
+            (Program program) -> {
+                return Optional.of(new ProgramPass(id, framebuffer.get(), program, samplerTextures, extent, lod, layer));
             },
             executor
         );

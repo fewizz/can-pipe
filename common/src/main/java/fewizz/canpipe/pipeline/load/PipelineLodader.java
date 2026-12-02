@@ -21,7 +21,6 @@ import org.apache.commons.lang3.tuple.Pair;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.GpuFormat;
-import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 
 import blue.endless.jankson.JsonObject;
@@ -31,6 +30,7 @@ import fewizz.canpipe.pipeline.OptionGroup;
 import fewizz.canpipe.pipeline.Pass;
 import fewizz.canpipe.pipeline.Pipeline;
 import fewizz.canpipe.pipeline.Pipeline.MaterialProgram;
+import fewizz.canpipe.pipeline.Program;
 import fewizz.canpipe.pipeline.RawPipeline;
 import fewizz.canpipe.pipeline.Texture;
 import fewizz.canpipe.renderpearl.GpuTextureViewExtended;
@@ -100,7 +100,7 @@ public class PipelineLodader {
 
         Map<String, Texture> textures = new HashMap<>();
         Map<String, Framebuffer> framebuffers = new HashMap<>();
-        Map<Pair<String, Pair<List<GpuFormat>, GpuFormat>>, CompiledRenderPipeline> programs = new HashMap<>();
+        Map<Pair<String, Pair<List<GpuFormat>, GpuFormat>>, Program> programs = new HashMap<>();
 
         Pipeline.Passes passes = new Pipeline.Passes(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
         Pipeline.Shadows shadows = null;
@@ -260,9 +260,9 @@ public class PipelineLodader {
 
         // "programs"
 
-        Map<Pair<String, Pair<List<GpuFormat>, GpuFormat>>, CompletableFuture<CompiledRenderPipeline>> futurePrograms = new HashMap<>();
+        Map<Pair<String, Pair<List<GpuFormat>, GpuFormat>>, CompletableFuture<Program>> futurePrograms = new HashMap<>();
 
-        BiFunction<String, Framebuffer, CompletableFuture<CompiledRenderPipeline>> getOrLoadProgram = (String name, Framebuffer fb) -> {
+        BiFunction<String, Framebuffer, CompletableFuture<Program>> getOrLoadProgram = (String name, Framebuffer fb) -> {
             RenderSystem.assertOnRenderThread();
 
             return futurePrograms.computeIfAbsent(Pair.of(name, fb.getFormats()), _name -> {
@@ -278,11 +278,11 @@ public class PipelineLodader {
                         fb, settings.awareOfDepthRangeChanges(),
                         localExecutor
                     ).thenApplyAsync(
-                        compiledRenderPipeline -> {
-                            if (compiledRenderPipeline == null) {
+                        program -> {
+                            if (program == null) {
                                 throw new RuntimeException("Couldn't compile program \""+name+"\"");
                             }
-                            return compiledRenderPipeline;
+                            return program;
                         },
                         localExecutor
                     );
@@ -332,7 +332,7 @@ public class PipelineLodader {
             framebuffers.values().forEach(Framebuffer::destroyBuffers);
             textures.values().forEach(Texture::close);
 
-            programs.values().stream().forEach(CompiledRenderPipeline::close);
+            programs.values().stream().forEach(Program::close);
 
             if (materialProgram != null) {
                 materialProgram.close();
@@ -512,7 +512,7 @@ public class PipelineLodader {
         Map<OptionGroup.Element<?>, Object> appliedOptions,
         Function<String, Optional<Framebuffer>> getOrLoadOptionalFramebuffer,
         Function<String, Optional<AbstractTexture>> getOrLoadPipelineOrResourcepackTexture,
-        BiFunction<String, Framebuffer, CompletableFuture<CompiledRenderPipeline>> getOrLoadProgram,
+        BiFunction<String, Framebuffer, CompletableFuture<Program>> getOrLoadProgram,
         Pipeline.Passes passes,
         Executor localExecutor
     ) {
