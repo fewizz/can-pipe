@@ -204,7 +204,7 @@ public class Uniforms {
         CommandEncoder commandEncoder = RenderSystem.getDevice().createCommandEncoder();
         Pipeline p = Pipelines.getCurrent();
         GameRendererExtended gre = (GameRendererExtended) mc.gameRenderer;
-        LevelRenderStateExtended lrse = (LevelRenderStateExtended) mc.levelRenderer;
+        LevelRenderStateExtended lrse = (LevelRenderStateExtended) mc.gameRenderer.gameRenderState().levelRenderState;
         float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         Vec3 eyePosition = new Vec3(
             Mth.lerp(pt, mc.player.xo, mc.player.getX()),

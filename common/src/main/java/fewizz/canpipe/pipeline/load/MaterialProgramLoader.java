@@ -482,13 +482,13 @@ public class MaterialProgramLoader {
                 #else
                     frx_vertexLight = vec3(1.0);
                 #endif
+
+                if (frx_isGui && !frx_isHand) frx_vertexNormal.y *= -1.0;  // compat
             #endif
 
             #if defined CANPIPE_HAS_OVERLAY_POS
                 canpipe_overlayPos = in_overlayPos;
             #endif
-
-            if (frx_isGui && !frx_isHand) frx_vertexNormal.y *= -1.0;  // compat
         """);
         vertexSrcBuilder.append(materialsSwitchSrc);
         vertexSrcBuilder.append(
@@ -644,16 +644,19 @@ public class MaterialProgramLoader {
                 frx_sampleColor = vec4(1.0);
             #endif
 
+            frx_fragColor = frx_sampleColor;
+
             frx_fragEmissive = frx_matEmissive;
 
             #if !defined DEPTH_PASS
+                frx_fragEmissive = frx_matEmissive;
+                frx_fragLight = frx_vertexLight;
+                frx_fragEnableAo = frx_matDisableAo == 0;
+                frx_fragEnableDiffuse = frx_matDisableDiffuse == 0;
+
+                frx_fragColor *= frx_vertexColor;
                 frx_fragLight = frx_vertexLight;
             #endif
-
-            frx_fragEnableAo = frx_matDisableAo == 0;
-            frx_fragEnableDiffuse = frx_matDisableDiffuse == 0;
-
-            frx_fragColor = frx_sampleColor * frx_vertexColor;
 
             #if defined CANPIPE_ALPHA_CUTOUT
                 if (frx_fragColor.a < CANPIPE_ALPHA_CUTOUT) discard;
