@@ -70,11 +70,8 @@ import net.minecraft.client.renderer.state.level.ParticlesRenderState;
 import net.minecraft.client.renderer.state.level.WeatherRenderState;
 import net.minecraft.client.renderer.state.level.WorldBorderRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.core.BlockPos;
-import net.minecraft.util.Mth;
 import net.minecraft.util.profiling.Profiler;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.Vec3;
 
 
@@ -91,6 +88,8 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
     @Shadow private @Nullable GpuSampler chunkLayerSampler;
     @Shadow private @Nullable SkyRenderer skyRenderer;
 
+    @Unique private int canpipe_currentShadowCascadeIdx = -1;
+
     @Shadow private void checkPoseStack(PoseStack poseStack) {}
     @Shadow private void submitEntities(PoseStack poseStack, LevelRenderState levelRenderState, SubmitNodeCollector output) {}
     @Shadow private void submitBlockEntities(PoseStack poseStack, LevelRenderState levelRenderState, SubmitNodeCollector submitNodeCollector) {}
@@ -98,14 +97,6 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
     @Shadow private void executeClassicTransparency(ChunkSectionsToRender chunkSectionsToRender, FeatureRenderDispatcher.PreparedFrame featureFrame, RenderPass renderPass) {}
     @Shadow public ChunkSectionsToRender prepareChunkRendersIndirect(final Matrix4fc modelViewMatrix, final boolean respectTranslucentOrder) { return null; }
     @Shadow public ChunkSectionsToRender prepareChunkRenders(final Matrix4fc modelViewMatrix, final boolean respectTranslucentOrder) { return null; }
-
-    @Unique private int canpipe_currentShadowCascadeIdx = -1;
-    @Unique private float canpipe_eyeBlockLight = 0.0F;
-    @Unique private float canpipe_eyeSkyLight = 0.0F;
-    @Unique private float canpipe_smoothedEyeBlockLight = 0.0F;
-    @Unique private float canpipe_smoothedEyeSkyLight = 0.0F;
-    @Unique private float canpipe_smoothedRainGradient = 0.0F;
-    @Unique private float canpipe_smoothedThunderGradient = 0.0F;
 
     @SuppressWarnings("unchecked")
     @Unique final private ObjectArrayList<SectionRenderDispatcher.RenderSection>[] canpipe_visibleSections =
@@ -116,12 +107,6 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
 
     @Override public int canpipe_getCurrentShadowCascadeIdx() { return this.canpipe_currentShadowCascadeIdx; }
     @Override public void canpipe_setCurrentShadowCascadeIdx(int cascade) { this.canpipe_currentShadowCascadeIdx = cascade; }
-    @Override public float canpipe_getEyeBlockLight() { return this.canpipe_eyeBlockLight; }
-    @Override public float canpipe_getEyeSkyLight() { return this.canpipe_eyeSkyLight; }
-    @Override public float canpipe_getSmoothedEyeBlockLight() { return this.canpipe_smoothedEyeBlockLight; }
-    @Override public float canpipe_getSmoothedEyeSkyLight() { return this.canpipe_smoothedEyeSkyLight; }
-    @Override public float canpipe_getSmoothedRainGradient() { return this.canpipe_smoothedRainGradient; }
-    @Override public float canpipe_getSmoothedThunderGradient() { return this.canpipe_smoothedThunderGradient; }
 
     @Inject(method = "render", at = @At(value = "HEAD"))
     void renderShadows(
@@ -138,36 +123,12 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
         if (p == null) { return; }
 
         final Minecraft mc = Minecraft.getInstance();
-        final ProfilerFiller profiler = Profiler.get();
 
-        var eyePosBlockPos = BlockPos.containing(mc.player.getEyePosition());
-        int blockLight = mc.level.getLightEngine().getLayerListener(LightLayer.BLOCK).getLightValue(eyePosBlockPos);
-        int skyLight = mc.level.getLightEngine().getLayerListener(LightLayer.SKY).getLightValue(eyePosBlockPos);
-        skyLight = Math.max(0, skyLight - mc.level.getSkyDarken());
-
-        this.canpipe_eyeBlockLight = blockLight / 15.0F;
-        this.canpipe_eyeSkyLight = skyLight / 15.0F;
-
-        float brightnessDelta = 1.0F - (float) Math.pow(Math.E, -1.0 / p.settings.brightnessSmoothingFrames());
-        float rainDelta = 1.0F - (float) Math.pow(Math.E, -1.0 / p.settings.rainSmoothingFrames());
-        float thunderDelta = 1.0F - (float) Math.pow(Math.E, -1.0 / p.settings.thunderSmoothingFrames());
-
-        this.canpipe_smoothedEyeBlockLight =
-            this.canpipe_eyeBlockLight > this.canpipe_smoothedEyeBlockLight && !p.settings.smoothBrightnessBidirectionally()
-            ? this.canpipe_eyeBlockLight
-            : Mth.lerp(brightnessDelta, this.canpipe_smoothedEyeBlockLight, this.canpipe_eyeBlockLight);
-
-        this.canpipe_smoothedEyeSkyLight =
-            this.canpipe_eyeSkyLight > this.canpipe_smoothedEyeSkyLight && !p.settings.smoothBrightnessBidirectionally()
-            ? this.canpipe_eyeSkyLight
-            : Mth.lerp(brightnessDelta, this.canpipe_smoothedEyeSkyLight, this.canpipe_eyeSkyLight);
-
-        this.canpipe_smoothedRainGradient = Mth.lerp(rainDelta, this.canpipe_smoothedRainGradient, mc.level.getRainLevel(this.levelRenderState.worldPartialTicks));
-        this.canpipe_smoothedThunderGradient = Mth.lerp(thunderDelta, this.canpipe_smoothedThunderGradient, mc.level.getThunderLevel(this.levelRenderState.worldPartialTicks));
-
-        if (p.shadows == null || !mc.level.dimensionType().hasSkyLight()) {
+        if (p == null || p.shadows == null || !mc.level.dimensionType().hasSkyLight()) {
             return;
         }
+
+        final ProfilerFiller profiler = Profiler.get();
 
         profiler.push("can-pipe shadows");
         profiler.push("preparations");

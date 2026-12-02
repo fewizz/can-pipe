@@ -27,7 +27,7 @@ import fewizz.canpipe.UniformBufferStruct.Vec4Uniform;
 import fewizz.canpipe.light.Light;
 import fewizz.canpipe.light.Lights;
 import fewizz.canpipe.mixininterface.GameRendererExtended;
-import fewizz.canpipe.mixininterface.LevelRendererExtended;
+import fewizz.canpipe.mixininterface.LevelRenderStateExtended;
 import fewizz.canpipe.mixininterface.LightmapExtended;
 import fewizz.canpipe.pipeline.Pipeline;
 import fewizz.canpipe.pipeline.Pipelines;
@@ -204,7 +204,7 @@ public class Uniforms {
         CommandEncoder commandEncoder = RenderSystem.getDevice().createCommandEncoder();
         Pipeline p = Pipelines.getCurrent();
         GameRendererExtended gre = (GameRendererExtended) mc.gameRenderer;
-        LevelRendererExtended lre = (LevelRendererExtended) mc.levelRenderer;
+        LevelRenderStateExtended lrse = (LevelRenderStateExtended) mc.levelRenderer;
         float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         Vec3 eyePosition = new Vec3(
             Mth.lerp(pt, mc.player.xo, mc.player.getX()),
@@ -289,8 +289,8 @@ public class Uniforms {
             CANPIPE_DARKNESS_FACTOR.set(Mth.clamp(1.0f - darknessScale / 0.45f, 0.0f, 1.0f));
         }
         FRX_EYE_POS.set(eyePosition.toVector3f());
-        FRX_EYE_BRIGHTNESS.set(lre.canpipe_getEyeBlockLight(), lre.canpipe_getEyeSkyLight());
-        FRX_SMOOTHED_EYE_BRIGHTNESS.set(lre.canpipe_getSmoothedEyeBlockLight(), lre.canpipe_getSmoothedEyeSkyLight());
+        FRX_EYE_BRIGHTNESS.set(lrse.canpipe_getEyeBlockLight(), lrse.canpipe_getEyeSkyLight());
+        FRX_SMOOTHED_EYE_BRIGHTNESS.set(lrse.canpipe_getSmoothedEyeBlockLight(), lrse.canpipe_getSmoothedEyeSkyLight());
 
         Light light = ((Supplier<Light>)() -> {
             for (Item item : new Item[]{mc.player.getMainHandItem().getItem(), mc.player.getOffhandItem().getItem()}) {
@@ -434,8 +434,8 @@ public class Uniforms {
         CANPIPE_WEATHER_GRADIENTS.set(
             mc.level.getRainLevel(pt),
             mc.level.getThunderLevel(pt),
-            lre.canpipe_getSmoothedRainGradient(),
-            lre.canpipe_getSmoothedThunderGradient()
+            lrse.canpipe_getSmoothedRainGradient(),
+            lrse.canpipe_getSmoothedThunderGradient()
         );
         FRX_VANILLA_CLEAR_COLOR.set(mc.gameRenderer.gameRenderState().levelRenderState.cameraRenderState.fogData.color);
 
