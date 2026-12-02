@@ -24,8 +24,11 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.renderpearl.api.vertex.VertexFormat;
@@ -36,6 +39,7 @@ import fewizz.canpipe.pipeline.Pipelines;
 import fewizz.canpipe.renderpearl.GpuTextureViewExtended;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.feature.ItemFeatureRenderer;
 import net.minecraft.resources.Identifier;
 
@@ -323,6 +327,26 @@ public class CanPipe {
         } catch (IOException e) {
             CanPipe.LOGGER.error("Couldn't delete previous compilation errors", e);
         }
+    }
+
+    public static RenderPipeline weatherRenderPipelineWithDepthWrite(RenderPipeline renderPipeline) {
+        if (renderPipeline != RenderPipelines.WEATHER) {
+            throw new RuntimeException("Unexpected render pipeline: \""+renderPipeline+"\"");
+        }
+        return new RenderPipeline(
+            renderPipeline.getLocation(),
+            renderPipeline.getShaders(),
+            renderPipeline.getShaderDefines(),
+            renderPipeline.getBindGroupLayouts(),
+            renderPipeline.getColorTargetStates().toArray(new ColorTargetState[0]),
+            new DepthStencilState(renderPipeline.getDepthStencilState().depthTest(), true  /* write depth */),
+            renderPipeline.getPolygonMode(),
+            renderPipeline.isCull(),
+            renderPipeline.getVertexFormatBindings().toArray(new VertexFormat[0]),
+            renderPipeline.getPrimitiveTopology(),
+            renderPipeline.pushConstantSize(),
+            renderPipeline.getSortKey()
+        ) {};
     }
 
 }
