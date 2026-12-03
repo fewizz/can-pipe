@@ -7,11 +7,9 @@ import fewizz.canpipe.renderpearl.GpuTextureViewExtended;
 import net.minecraft.resources.Identifier;
 
 public class ClearPass extends Pass {
-    final Framebuffer framebuffer;
 
     public ClearPass(Identifier id, Framebuffer framebuffer) {
-        super(id);
-        this.framebuffer = framebuffer;
+        super(id, framebuffer);
     }
 
     @Override
@@ -24,7 +22,8 @@ public class ClearPass extends Pass {
                 this.framebuffer.colorTextureViews[i].baseMipLevel(),
                 this.framebuffer.colorTextureViews[i].mipLevels(),
                 ((GpuTextureViewExtended) this.framebuffer.colorTextureViews[i]).canpipe_baseArrayLayer(),
-                ((GpuTextureViewExtended) this.framebuffer.colorTextureViews[i]).canpipe_layerCount()
+                ((GpuTextureViewExtended) this.framebuffer.colorTextureViews[i]).canpipe_layerCount(),
+                false
             );
         }
         if (this.framebuffer.getDepthTexture() != null) {
@@ -34,7 +33,8 @@ public class ClearPass extends Pass {
                 this.framebuffer.getDepthTextureView().baseMipLevel(),
                 this.framebuffer.getDepthTextureView().mipLevels(),
                 ((GpuTextureViewExtended) this.framebuffer.getDepthTextureView()).canpipe_baseArrayLayer(),
-                ((GpuTextureViewExtended) this.framebuffer.getDepthTextureView()).canpipe_layerCount()
+                ((GpuTextureViewExtended) this.framebuffer.getDepthTextureView()).canpipe_layerCount(),
+                false
             );
         }
     }

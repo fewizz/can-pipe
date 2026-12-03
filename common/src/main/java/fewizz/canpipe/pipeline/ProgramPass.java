@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 
 import org.joml.Vector2i;
+import org.jspecify.annotations.Nullable;
 import org.lwjgl.system.MemoryStack;
 
 import com.mojang.blaze3d.buffers.Std140Builder;
@@ -20,6 +21,7 @@ import fewizz.canpipe.UniformBufferStruct;
 import fewizz.canpipe.UniformBufferStruct.IVec2Uniform;
 import fewizz.canpipe.UniformBufferStruct.IntUniform;
 import fewizz.canpipe.UniformBufferStruct.Mat4Uniform;
+import fewizz.canpipe.renderpearl.RenderPassDescriptorBuilderExtended;
 import fewizz.canpipe.Uniforms;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
@@ -27,7 +29,6 @@ import net.minecraft.resources.Identifier;
 
 public class ProgramPass extends Pass {
 
-    private final Framebuffer framebuffer;
     private final Program program;
     // Textures (specified in "samplers": ["X", "Y"]) may not exist,
     // and that's ok if program doesn't actually use them
@@ -47,7 +48,7 @@ public class ProgramPass extends Pass {
         List<Optional<AbstractTexture>> samplerTextures,
         Vector2i extent, int lod, int layer
     ) {
-        super(id);
+        super(id, framebuffer);
 
         this.textures = new ArrayList<>();
         this.program = program;
@@ -76,13 +77,14 @@ public class ProgramPass extends Pass {
             pass.size()
         );
 
-        this.framebuffer = framebuffer;
         this.extent = extent;
 
         this.frxLodUniform.set(lod);
         this.frxLayerUniform.set(layer);
         this.frxSizeUniform.set(-1);
     }
+
+    @Override public @Nullable List<AbstractTexture> inputs() { return this.textures; }
 
     @Override
     public void apply(CommandEncoder commandEncoder) {
@@ -117,6 +119,7 @@ public class ProgramPass extends Pass {
             for (var colorAttachment : this.framebuffer.colorTextureViews) { descriptorBuilder.withColorAttachment(colorAttachment); }
             if (this.framebuffer.getDepthTextureView() != null) { descriptorBuilder.withDepthAttachment(this.framebuffer.getDepthTextureView()); }
             descriptorBuilder.withRenderArea(new RenderPass.RenderArea(0, 0, w, h));
+            ((RenderPassDescriptorBuilderExtended) descriptorBuilder).canpipe_withoutMemoryBarrier();
 
             try (RenderPass renderPass = commandEncoder.createRenderPass(descriptorBuilder.build())) {
                 renderPass.setPipeline(this.program.compiledRenderPipeline());

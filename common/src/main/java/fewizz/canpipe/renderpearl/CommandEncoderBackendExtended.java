@@ -9,12 +9,12 @@ public interface CommandEncoderBackendExtended extends CommandEncoderBackend {
 
     void canpipe_clearDepthTexture(
         GpuTexture texture, double depth,
-        int baseMipLevel, int levelCount, int baseArrayLayer, int layerCount  // added
+        int baseMipLevel, int levelCount, int baseArrayLayer, int layerCount, boolean memoryBarrier  // added
     );
 
     void canpipe_clearColorTexture(
         GpuTexture texture, Vector4f color,
-        int baseMipLevel, int levelCount, int baseArrayLayer, int layerCount  // added
+        int baseMipLevel, int levelCount, int baseArrayLayer, int layerCount, boolean memoryBarrier  // added
     );
 
     void canpipe_copyTextureToTexture(
@@ -27,6 +27,8 @@ public interface CommandEncoderBackendExtended extends CommandEncoderBackend {
         GpuTexture dstTexture
     );
 
-    void canpipe_noBarrierOnPendingRenderPassSubmit();
+    void canpipe_memoryBarrier();
+
+    void canpipe_noMemoryBarrierOnPendingRenderPassSubmit();
 
 }

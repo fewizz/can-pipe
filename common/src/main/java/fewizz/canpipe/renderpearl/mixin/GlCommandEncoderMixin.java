@@ -2,6 +2,7 @@ package fewizz.canpipe.renderpearl.mixin;
 
 import org.joml.Vector4f;
 import org.lwjgl.opengl.GL33C;
+import org.lwjgl.system.MemoryStack;
 import org.slf4j.Logger;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -50,7 +51,7 @@ public abstract class GlCommandEncoderMixin implements CommandEncoderBackendExte
 
     @Override
     public void canpipe_clearDepthTexture(
-        GpuTexture texture, double depth, int baseMipLevel, int levelCount, int baseArrayLayer, int layerCount
+        GpuTexture texture, double depth, int baseMipLevel, int levelCount, int baseArrayLayer, int layerCount, boolean memoryBarrier
     ) {
         try {
             this.canpipe_clearBaseLevel = baseMipLevel;
@@ -69,7 +70,7 @@ public abstract class GlCommandEncoderMixin implements CommandEncoderBackendExte
 
     @Override
     public void canpipe_clearColorTexture(
-        GpuTexture texture, Vector4f color, int baseMipLevel, int levelCount, int baseArrayLayer, int layerCount
+        GpuTexture texture, Vector4f color, int baseMipLevel, int levelCount, int baseArrayLayer, int layerCount, boolean memoryBarrier
     ) {
         try {
             this.canpipe_clearBaseLevel = baseMipLevel;
@@ -117,7 +118,10 @@ public abstract class GlCommandEncoderMixin implements CommandEncoderBackendExte
     }
 
     @Override
-    public void canpipe_noBarrierOnPendingRenderPassSubmit() {
+    public void canpipe_memoryBarrier() {}
+
+    @Override
+    public void canpipe_noMemoryBarrierOnPendingRenderPassSubmit() {
         // nothin
     }
 
