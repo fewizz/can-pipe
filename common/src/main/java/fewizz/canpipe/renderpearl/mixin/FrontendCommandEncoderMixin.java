@@ -5,8 +5,13 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.sugar.Local;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.backend.api.CommandEncoderBackend;
 import com.mojang.renderpearl.backend.api.GpuDeviceBackend;
@@ -14,6 +19,8 @@ import com.mojang.renderpearl.frontend.FrontendCommandEncoder;
 
 import fewizz.canpipe.renderpearl.CommandEncoderBackendExtended;
 import fewizz.canpipe.renderpearl.CommandEncoderExtended;
+import fewizz.canpipe.renderpearl.RenderPassDescriptorExtraOptions;
+import fewizz.canpipe.util.WrappedStringSupplierWithExtraElement;
 
 @Mixin(FrontendCommandEncoder.class)
 public class FrontendCommandEncoderMixin implements CommandEncoderExtended {
@@ -50,6 +57,22 @@ public class FrontendCommandEncoderMixin implements CommandEncoderExtended {
     )
     int allowTexturesWithMultipleLayers(int value) {
         return 1;  // 1 == 1
+    }
+
+    @Inject(
+        method = "createRenderPass("+
+            "Lcom/mojang/renderpearl/api/commands/RenderPassDescriptor;"+
+        ")Lcom/mojang/renderpearl/api/commands/RenderPass;",
+        at = @At("RETURN")
+    )
+    void onRenderPassCreated(CallbackInfoReturnable<RenderPass> cir, @Local(argsOnly = true) RenderPassDescriptor descriptor) {
+        if (
+            descriptor.label() instanceof WrappedStringSupplierWithExtraElement wss &&
+            wss.element() instanceof RenderPassDescriptorExtraOptions extra &&
+            extra.withoutBarrier()
+        ) {
+            ((CommandEncoderBackendExtended) this.backend).canpipe_noBarrierOnPendingRenderPassSubmit();
+        }
     }
 
 }

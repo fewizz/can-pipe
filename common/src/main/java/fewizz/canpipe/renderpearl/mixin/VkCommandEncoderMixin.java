@@ -1,6 +1,7 @@
 package fewizz.canpipe.renderpearl.mixin;
 
 import org.joml.Vector4f;
+import org.jspecify.annotations.Nullable;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.vulkan.VK12;
@@ -24,6 +25,7 @@ import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.backend.vulkan.VulkanCommandEncoder;
 import com.mojang.renderpearl.backend.vulkan.VulkanConst;
 import com.mojang.renderpearl.backend.vulkan.VulkanGpuTexture;
+import com.mojang.renderpearl.backend.vulkan.VulkanRenderPass;
 
 import fewizz.canpipe.renderpearl.CommandEncoderBackendExtended;
 
@@ -36,6 +38,9 @@ public abstract class VkCommandEncoderMixin implements CommandEncoderBackendExte
     @Unique private int canpipe_clearLayerCount = -1;
     @Unique private int canpipe_copySrcLayer = -1;
     @Unique private int canpipe_copyDstLayer = -1;
+    @Unique private boolean canpipe_noBarrierOnPendingRenderPassSubmit = false;
+
+    @Shadow private @Nullable VulkanRenderPass currentRenderPass;
 
     @Shadow private VkCommandBuffer commandBuffer() { return null; }
 
@@ -154,6 +159,14 @@ public abstract class VkCommandEncoderMixin implements CommandEncoderBackendExte
         }
     }
 
+    @Override
+    public void canpipe_noBarrierOnPendingRenderPassSubmit() {
+        if (this.currentRenderPass == null) {
+            throw new IllegalStateException("Render pass should be open");
+        }
+        this.canpipe_noBarrierOnPendingRenderPassSubmit = true;
+    }
+
     @ModifyArg(
         method = {"clearDepthTextureUnsynced", "clearColorTextureUnsynced"},
         at = @At(
@@ -215,6 +228,21 @@ public abstract class VkCommandEncoderMixin implements CommandEncoderBackendExte
 
             srcSubresource.baseArrayLayer(this.canpipe_copySrcLayer);
             dstSubresource.baseArrayLayer(this.canpipe_copyDstLayer);
+        }
+    }
+
+    @Inject(
+        method = "submitRenderPass",
+        at = @At(
+            value = "INVOKE",
+            target = "Lorg/lwjgl/system/MemoryStack;stackPush"
+        ),
+        cancellable = true
+    )
+    void skipRenderPassMemorySubmitIfRequested(CallbackInfo ci) {
+        if (this.canpipe_noBarrierOnPendingRenderPassSubmit) {
+            this.canpipe_noBarrierOnPendingRenderPassSubmit = false;
+            ci.cancel();
         }
     }
 
