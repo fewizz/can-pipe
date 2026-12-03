@@ -223,7 +223,7 @@ public class MaterialProgramLoader {
 
             src =
                 "layout(std140) uniform canpipe_ub_render_target {\n"+
-                "    int canpipe_renderTarget;\n"+
+                "    int canpipe_renderTargetBits;\n"+
                 "};\n\n"+
                 "layout(std140) uniform canpipe_ub_origin_type {\n"+
                 "    int canpipe_originType;\n"+

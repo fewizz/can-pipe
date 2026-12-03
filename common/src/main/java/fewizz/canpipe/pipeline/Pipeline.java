@@ -286,16 +286,18 @@ public class Pipeline implements AutoCloseable {
         }
 
         int renderTarget = 0;
+        if (framebuffer == this.targets.solid) {
+            renderTarget |= 1 << 0;
+        }
         if (framebuffer == this.targets.translucentTerrain) {
-            renderTarget = 1;
+            renderTarget |= 1 << 1;
         }
         if (framebuffer == this.targets.translucentItemEntity) {
-            renderTarget = 2;
+            renderTarget |= 1 << 2;
         }
         if (framebuffer == this.targets.translucentParticles) {
-            renderTarget = 3;
+            renderTarget |= 1 << 3;
         }
-
         renderPass.setUniform("canpipe_ub_render_target", CanPipe.halfByteStatesUBOBufferSlice(renderTarget));
 
         if (bindVanillaTextures) {

@@ -131,8 +131,8 @@ mat4 frx_shadowProjectionMatrix(int index) {
 #define frx_cameraInSnow  ((canpipe_viewFlags >> 3) & 1)
 
 #if defined CANPIPE_MATERIAL_SHADER
-    #define frx_renderTargetSolid       (canpipe_renderTarget == 0)
-    #define frx_renderTargetTranslucent (canpipe_renderTarget == 1)
-    #define frx_renderTargetEntity      (canpipe_renderTarget == 2)
-    #define frx_renderTargetParticles   (canpipe_renderTarget == 3)
+    #define frx_renderTargetSolid       (((canpipe_renderTargetBits >> 0) & 1) == 1)
+    #define frx_renderTargetTranslucent (((canpipe_renderTargetBits >> 1) & 1) == 1)
+    #define frx_renderTargetEntity      (((canpipe_renderTargetBits >> 2) & 1) == 1)
+    #define frx_renderTargetParticles   (((canpipe_renderTargetBits >> 3) & 1) == 1)
 #endif
