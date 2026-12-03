@@ -279,10 +279,10 @@ public class Pipeline implements AutoCloseable {
 
         Uniforms.setRenderPassFREXUniforms(renderPass);
 
-        renderPass.setUniform("canpipe_ub_origin_type", CanPipe.get0to3UBOBuffers()[gre.canpipe_getOriginType()]);
-        renderPass.setUniform("canpipe_ub_is_rendering_hand", CanPipe.get0to3UBOBuffers()[gre.canpipe_isRenderingHand() ? 1 : 0]);
+        renderPass.setUniform("canpipe_ub_origin_type", CanPipe.halfByteStatesUBOBufferSlice(gre.canpipe_getOriginType()));
+        renderPass.setUniform("canpipe_ub_is_rendering_hand", CanPipe.halfByteStatesUBOBufferSlice(gre.canpipe_isRenderingHand() ? 1 : 0));
         if (renderingShadows) {
-            renderPass.setUniform("frxu_ub_cascade", CanPipe.get0to3UBOBuffers()[lre.canpipe_getCurrentShadowCascadeIdx()]);
+            renderPass.setUniform("frxu_ub_cascade", CanPipe.halfByteStatesUBOBufferSlice(lre.canpipe_getCurrentShadowCascadeIdx()));
         }
 
         int renderTarget = 0;
@@ -296,7 +296,7 @@ public class Pipeline implements AutoCloseable {
             renderTarget = 3;
         }
 
-        renderPass.setUniform("canpipe_ub_render_target", CanPipe.get0to3UBOBuffers()[renderTarget]);
+        renderPass.setUniform("canpipe_ub_render_target", CanPipe.halfByteStatesUBOBufferSlice(renderTarget));
 
         if (bindVanillaTextures) {
             // We don't know yet which render pipeline will be used
