@@ -40,6 +40,8 @@ layout(std140) uniform frx_ub_view {
 layout(std140) uniform frx_ub_shadow {
     mat4 frx_shadowViewMatrix;
     mat4 frx_inverseShadowViewMatrix;
+    mat4[4] canpipe_shadowProjectionMatrices;
+    mat4[4] canpipe_shadowViewProjectionMatrices;
     vec4[4] canpipe_shadowCenters;
 };
 
@@ -101,26 +103,12 @@ vec4 frx_shadowCenter(int index) {
 }
 
 mat4 frx_shadowProjectionMatrix(int index) {
-    vec4 center = frx_shadowCenter(index);
-    float radius = center.w;
-    #if defined CANPIPE_Z_ZERO_TO_ONE
-        return transpose(mat4(
-            1.0/radius, 0.0,         0.0,                      -center.x/radius,
-            0.0,        1.0/radius,  0.0,                      -center.y/radius,
-            0.0,        0.0,        -1.0/(-center.z + radius),  0.0,
-            0.0,        0.0,         0.0,                       1.0
-        ));
-    #else
-        return transpose(mat4(
-            1.0/radius, 0.0,         0.0,                      -center.x/radius,
-            0.0,        1.0/radius,  0.0,                      -center.y/radius,
-            0.0,        0.0,        -2.0/(-center.z + radius), -1.0,
-            0.0,        0.0,         0.0,                       1.0
-        ));
-    #endif
+    return canpipe_shadowProjectionMatrices[index];
 }
 
-#define frx_shadowViewProjectionMatrix(index) (frx_shadowProjectionMatrix(index)*frx_shadowViewMatrix)
+mat4 frx_shadowViewProjectionMatrix(int index) {
+    return canpipe_shadowViewProjectionMatrices[index];
+}
 
 #define frx_viewWidth (canpipe_screenSize.x)
 #define frx_viewHeight (canpipe_screenSize.y)

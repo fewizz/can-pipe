@@ -100,6 +100,18 @@ public class Uniforms {
     private static final UniformBufferStruct SHADOW = new UniformBufferStruct();
     private static final Mat4Uniform FRX_SHADOW_VIEW_MATRIX = SHADOW.add(new Mat4Uniform());
     private static final Mat4Uniform FRX_INVERSE_SHADOW_VIEW_MATRIX = SHADOW.add(new Mat4Uniform());
+    private static final Mat4Uniform[] CANPIPE_SHADOW_PROJECTION_MATRICES = new Mat4Uniform[] {
+        SHADOW.add(new Mat4Uniform()),
+        SHADOW.add(new Mat4Uniform()),
+        SHADOW.add(new Mat4Uniform()),
+        SHADOW.add(new Mat4Uniform())
+    };
+    private static final Mat4Uniform[] CANPIPE_SHADOW_VIEW_PROJECTION_MATRICES = new Mat4Uniform[] {
+        SHADOW.add(new Mat4Uniform()),
+        SHADOW.add(new Mat4Uniform()),
+        SHADOW.add(new Mat4Uniform()),
+        SHADOW.add(new Mat4Uniform())
+    };
     private static final Vec4Uniform[] CANPIPE_SHADOW_CENTERS = new Vec4Uniform[] {
         SHADOW.add(new Vec4Uniform()),
         SHADOW.add(new Vec4Uniform()),
@@ -189,7 +201,7 @@ public class Uniforms {
         Matrix4fc lastView, Matrix4fc lastProjection,
         int renderFrames, float renderSeconds,
         Vector3f lastCameraPos,
-        Matrix4f shadowViewMatrix, Vector4f[] shadowCenters
+        Matrix4f shadowViewMatrix, Vector4f[] shadowCenters, Matrix4f[] shadowProjectionMatrices
     ) {
         Profiler.get().push("can-pipe update FREX uniforms");
         Profiler.get().push("collect");
@@ -270,6 +282,8 @@ public class Uniforms {
         FRX_SHADOW_VIEW_MATRIX.set(shadowViewMatrix);
         FRX_INVERSE_SHADOW_VIEW_MATRIX.set(shadowViewMatrix).invert();
         for (int i = 0; i < shadowCenters.length; ++i) {
+            CANPIPE_SHADOW_PROJECTION_MATRICES[i].set(shadowProjectionMatrices[i]);
+            CANPIPE_SHADOW_VIEW_PROJECTION_MATRICES[i].identity().mul(shadowProjectionMatrices[i]).mul(shadowViewMatrix);
             CANPIPE_SHADOW_CENTERS[i].set(shadowCenters[i]);
         }
 
