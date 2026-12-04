@@ -1,6 +1,7 @@
 package fewizz.canpipe;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
@@ -24,6 +25,7 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
@@ -51,7 +53,7 @@ public class CanPipe {
     );
 
     private static GpuBuffer quadVertexUvBuffer;
-    private static GpuBuffer[] int0to3UBOBuffers;
+    private static GpuBuffer halfByteStatesUBOBuffer;
     private static GpuTexture whitePixelTexture;
     private static GpuTextureView whitePixelTextureView;
 
@@ -81,12 +83,10 @@ public class CanPipe {
         }
 
         try (var stack = MemoryStack.stackPush()) {
-            CanPipe.int0to3UBOBuffers = new GpuBuffer[] {
-                device.createBuffer(() -> "can-pipe 0", GpuBuffer.USAGE_UNIFORM, MemoryUtil.memByteBuffer(stack.ints(0))),
-                device.createBuffer(() -> "can-pipe 1", GpuBuffer.USAGE_UNIFORM, MemoryUtil.memByteBuffer(stack.ints(1))),
-                device.createBuffer(() -> "can-pipe 2", GpuBuffer.USAGE_UNIFORM, MemoryUtil.memByteBuffer(stack.ints(2))),
-                device.createBuffer(() -> "can-pipe 3", GpuBuffer.USAGE_UNIFORM, MemoryUtil.memByteBuffer(stack.ints(3)))
-            };
+            ByteBuffer bb = stack.malloc(16*Integer.BYTES);
+            for (int i = 0; i < 16; ++i ) { bb.asIntBuffer().put(i, i); }
+
+            CanPipe.halfByteStatesUBOBuffer = device.createBuffer(() -> "can-pipe half-byte states", GpuBuffer.USAGE_UNIFORM, bb);
 
             CanPipe.whitePixelTexture = device.createTexture("can-pipe white", GpuTexture.USAGE_TEXTURE_BINDING | GpuTexture.USAGE_COPY_DST, GpuFormat.RGBA8_UNORM, 1, 1, 1, 1);
 
@@ -104,13 +104,13 @@ public class CanPipe {
         CanPipe.quadVertexUvBuffer.close();
         CanPipe.whitePixelTextureView.close();
         CanPipe.whitePixelTexture.close();
-        for (var buffer : CanPipe.int0to3UBOBuffers) { buffer.close(); }
+        CanPipe.halfByteStatesUBOBuffer.close();
 
         Uniforms.close();
     }
 
     public static @NonNull GpuBuffer getQuadBuffer() { return CanPipe.quadVertexUvBuffer; }
-    public static @NonNull GpuBuffer[] get0to3UBOBuffers() { return CanPipe.int0to3UBOBuffers; }
+    public static @NonNull GpuBufferSlice halfByteStatesUBOBufferSlice(int value) { return CanPipe.halfByteStatesUBOBuffer.slice(value * Integer.BYTES, Integer.BYTES); }
     public static @NonNull GpuTexture getWhitePixelTexture() { return CanPipe.whitePixelTexture; }
     public static @NonNull GpuTextureView getWhitePixelTextureView() { return CanPipe.whitePixelTextureView; }
 
