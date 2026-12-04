@@ -40,6 +40,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.feature.ItemFeatureRenderer;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 
 public class CanPipe {
     public static final String MOD_ID = "canpipe";
@@ -83,10 +84,13 @@ public class CanPipe {
         }
 
         try (var stack = MemoryStack.stackPush()) {
-            ByteBuffer bb = stack.malloc(16*Integer.BYTES);
-            for (int i = 0; i < 16; ++i ) { bb.asIntBuffer().put(i, i); }
+            {
+                int paddedSize = Mth.roundToward(Integer.BYTES, device.getDeviceInfo().limits().minUniformOffsetAlignment());
+                ByteBuffer bb = stack.malloc(16*paddedSize);
+                for (int i = 0; i < 16; ++i ) { bb.putInt(i*paddedSize, i); }
 
-            CanPipe.halfByteStatesUBOBuffer = device.createBuffer(() -> "can-pipe half-byte states", GpuBuffer.USAGE_UNIFORM, bb);
+                CanPipe.halfByteStatesUBOBuffer = device.createBuffer(() -> "can-pipe half-byte states", GpuBuffer.USAGE_UNIFORM, bb);
+            }
 
             CanPipe.whitePixelTexture = device.createTexture("can-pipe white", GpuTexture.USAGE_TEXTURE_BINDING | GpuTexture.USAGE_COPY_DST, GpuFormat.RGBA8_UNORM, 1, 1, 1, 1);
 
@@ -110,9 +114,13 @@ public class CanPipe {
     }
 
     public static @NonNull GpuBuffer getQuadBuffer() { return CanPipe.quadVertexUvBuffer; }
-    public static @NonNull GpuBufferSlice halfByteStatesUBOBufferSlice(int value) { return CanPipe.halfByteStatesUBOBuffer.slice(value * Integer.BYTES, Integer.BYTES); }
     public static @NonNull GpuTexture getWhitePixelTexture() { return CanPipe.whitePixelTexture; }
     public static @NonNull GpuTextureView getWhitePixelTextureView() { return CanPipe.whitePixelTextureView; }
+
+    public static @NonNull GpuBufferSlice halfByteStatesUBOBufferSlice(int value) {
+        int paddedSize = Mth.roundToward(Integer.BYTES, RenderSystem.getDevice().getDeviceInfo().limits().minUniformOffsetAlignment());
+        return CanPipe.halfByteStatesUBOBuffer.slice(value * paddedSize, Integer.BYTES);
+    }
 
     public static class VertexFormats {
 

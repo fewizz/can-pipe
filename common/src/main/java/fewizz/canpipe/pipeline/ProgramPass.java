@@ -68,7 +68,7 @@ public class ProgramPass extends Pass {
         for (int i = 0; i < Math.min(this.program.samplers().size(), samplerTextures.size()); ++i) {
             String sampler = this.program.samplers().get(i);
             var samplerTexture = samplerTextures.get(i).orElseGet(() -> {
-                CanPipe.LOGGER.warn("Couldn't find texture for sampler \""+sampler +"\", using \"white\" texture instead");
+                CanPipe.LOGGER.warn("Couldn't find texture for sampler \""+sampler +"\"");
                 return new TextureResources(
                     CanPipe.getWhitePixelTexture(),
                     CanPipe.getWhitePixelTextureView(),
