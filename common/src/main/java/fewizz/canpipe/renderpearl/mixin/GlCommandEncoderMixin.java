@@ -2,7 +2,6 @@ package fewizz.canpipe.renderpearl.mixin;
 
 import org.joml.Vector4f;
 import org.lwjgl.opengl.GL33C;
-import org.lwjgl.system.MemoryStack;
 import org.slf4j.Logger;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;

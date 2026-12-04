@@ -41,7 +41,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.Identifier;
 
-public class PipelineLodader {
+public class PipelineLoader {
 
     private static final RenderPipeline[] RENDER_PIPELINES_TO_REPLACE = new RenderPipeline[] {
         RenderPipelines.SOLID_BLOCK, RenderPipelines.SOLID_TERRAIN, RenderPipelines.SOLID_TERRAIN_MULTIDRAW,
