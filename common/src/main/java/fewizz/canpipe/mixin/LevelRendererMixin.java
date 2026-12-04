@@ -46,6 +46,7 @@ import fewizz.canpipe.pipeline.Pipeline;
 import fewizz.canpipe.pipeline.Pipelines;
 import fewizz.canpipe.renderpearl.CommandEncoderExtended;
 import fewizz.canpipe.renderpearl.GpuTextureViewExtended;
+import fewizz.canpipe.renderpearl.RenderPassDescriptorBuilderExtended;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
@@ -148,37 +149,47 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
         @SuppressWarnings("deprecation")
         GpuTextureView blockAtlas = mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).textureView();
 
+        ChunkSectionsToRender[] chunkSectionsToRender = new ChunkSectionsToRender[4];
+
         for (this.canpipe_currentShadowCascadeIdx = 0; this.canpipe_currentShadowCascadeIdx < p.shadows.cascadeRadii().size()+1; ++this.canpipe_currentShadowCascadeIdx) {
-            Framebuffer fb = p.shadows.framebuffers().get(this.canpipe_currentShadowCascadeIdx);
-
-            // Same cascade radius? Then just copy
-            {
-                float cascadeRadius = gre.canpipe_getShadowCenters()[this.canpipe_currentShadowCascadeIdx].w;
-                float prevCascadeRadius = this.canpipe_currentShadowCascadeIdx > 0 ? gre.canpipe_getShadowCenters()[this.canpipe_currentShadowCascadeIdx - 1].w : -1.0F;
-
-                if (cascadeRadius == prevCascadeRadius) {
-                    Framebuffer prevFb = p.shadows.framebuffers().get(this.canpipe_currentShadowCascadeIdx - 1);
-                    ((CommandEncoderExtended) commandEncoder).canpipe_copyTextureToTexture(
-                        prevFb.getDepthTexture(), fb.getDepthTexture(),
-                        0, 0, 0, 0, 0, fb.width, fb.height,
-                        ((GpuTextureViewExtended) prevFb.getDepthTextureView()).canpipe_baseArrayLayer(),
-                        ((GpuTextureViewExtended) fb.getDepthTextureView()).canpipe_baseArrayLayer()
-                    );
-                    continue;
-                }
-            }
-
             profiler.popPush("cascade " + this.canpipe_currentShadowCascadeIdx);
 
             profiler.push("prepare chunk sections to render");
 
-            ChunkSectionsToRender chunkSectionsToRender;
             if (this.usingMultiDrawIndirectForTerrain) {
-                chunkSectionsToRender = this.prepareChunkRendersIndirect(viewMatrix, false);
+                chunkSectionsToRender[this.canpipe_currentShadowCascadeIdx] = this.prepareChunkRendersIndirect(viewMatrix, false);
             } else {
-                chunkSectionsToRender = this.prepareChunkRenders(viewMatrix, false);
+                chunkSectionsToRender[this.canpipe_currentShadowCascadeIdx] = this.prepareChunkRenders(viewMatrix, false);
             }
+        }
 
+        for (this.canpipe_currentShadowCascadeIdx = 0; this.canpipe_currentShadowCascadeIdx < p.shadows.cascadeRadii().size()+1; ++this.canpipe_currentShadowCascadeIdx) {
+            Framebuffer fb = p.shadows.framebuffers().get(this.canpipe_currentShadowCascadeIdx);
+
+            var descriptorBuilder = RenderPassDescriptor.builder(() -> "Shadow Cascade #"+this.canpipe_currentShadowCascadeIdx, fb.layout);
+            for (var colorAttachment : fb.colorTextureViews) { descriptorBuilder.withAttachment(colorAttachment); }
+            if (fb.getDepthTextureView() != null) { descriptorBuilder.withAttachment(fb.getDepthTextureView(), 1.0F); }
+            ((RenderPassDescriptorBuilderExtended) descriptorBuilder).canpipe_withoutBarrier();
+
+            try (RenderPass renderPass = commandEncoder.createRenderPass(descriptorBuilder.build())) {
+                RenderSystem.bindDefaultUniforms(renderPass);
+
+                profiler.popPush("render terrain");
+
+                chunkSectionsToRender[this.canpipe_currentShadowCascadeIdx].renderGroup(
+                    ChunkSectionLayerGroup.OPAQUE,
+                    renderPass,
+                    RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST),
+                    blockAtlas,
+                    null,
+                    false,
+                    false
+                );
+            }
+        }
+
+        for (this.canpipe_currentShadowCascadeIdx = 0; this.canpipe_currentShadowCascadeIdx < p.shadows.cascadeRadii().size()+1; ++this.canpipe_currentShadowCascadeIdx) {
+            Framebuffer fb = p.shadows.framebuffers().get(this.canpipe_currentShadowCascadeIdx);
             SubmitNodeStorage submitNodeStorage = new SubmitNodeStorage();
 
             if (p.shadows.allowEntities()) {
@@ -208,22 +219,10 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
 
             var descriptor = RenderPassDescriptor.builder(() -> "Shadow Cascade #"+this.canpipe_currentShadowCascadeIdx, fb.layout);
             for (var colorAttachment : fb.colorTextureViews) { descriptor.withAttachment(colorAttachment); }
-            if (fb.getDepthTextureView() != null) { descriptor.withAttachment(fb.getDepthTextureView(), 1.0F); }
+            if (fb.getDepthTextureView() != null) { descriptor.withAttachment(fb.getDepthTextureView()); }
 
             try (RenderPass renderPass = commandEncoder.createRenderPass(descriptor.build())) {
                 RenderSystem.bindDefaultUniforms(renderPass);
-
-                profiler.popPush("render terrain");
-
-                chunkSectionsToRender.renderGroup(
-                    ChunkSectionLayerGroup.OPAQUE,
-                    renderPass,
-                    RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST),
-                    blockAtlas,
-                    null,
-                    false,
-                    false
-                );
 
                 profiler.popPush("render features");
 

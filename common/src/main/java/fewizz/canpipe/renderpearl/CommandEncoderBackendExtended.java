@@ -27,4 +27,6 @@ public interface CommandEncoderBackendExtended extends CommandEncoderBackend {
         GpuTexture dstTexture
     );
 
+    void canpipe_noBarrierOnPendingRenderPassSubmit();
+
 }

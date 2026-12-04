@@ -117,6 +117,11 @@ public abstract class GlCommandEncoderMixin implements CommandEncoderBackendExte
         this.device.stateManager()._glBindFramebuffer(GL33C.GL_DRAW_FRAMEBUFFER, 0);
     }
 
+    @Override
+    public void canpipe_noBarrierOnPendingRenderPassSubmit() {
+        // nothin
+    }
+
     @WrapOperation(
         method = "clearColorTexture",
         at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/backend/opengl/GlStateManager;_clear(I)V")
