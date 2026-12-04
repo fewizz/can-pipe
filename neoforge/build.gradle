@@ -53,6 +53,13 @@ neoForge {
             systemProperty("mixin.debug", "true")
             programArgument("--graphicsBackend=vulkan")
         }
+        clientVkValidated {
+            client()
+            ideName = "NeoForge VK Validated"
+            gameDirectory = new File(project.rootDir, "/run")
+            systemProperty("mixin.debug", "true")
+            programArguments = ["--graphicsBackend=vulkan", "--vulkanValidation"]
+        }
     }
 
     mods {
