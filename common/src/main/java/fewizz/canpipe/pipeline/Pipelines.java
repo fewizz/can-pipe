@@ -27,7 +27,7 @@ import fewizz.canpipe.mixin.GameRendererAccessor;
 import fewizz.canpipe.mixin.GuiRendererAccessor;
 import fewizz.canpipe.mixin.LevelRendererAccessor;
 import fewizz.canpipe.mixininterface.GameRendererExtended;
-import fewizz.canpipe.pipeline.load.PipelineLodader;
+import fewizz.canpipe.pipeline.load.PipelineLoader;
 import fewizz.canpipe.pipeline.load.RawPipelineLoader;
 import fewizz.canpipe.util.JanksonUtils;
 import net.minecraft.client.Minecraft;
@@ -136,7 +136,7 @@ final public class Pipelines implements PreparableReloadListener {
 
         if (raw != null) {
             try {
-                loadedPipeline = PipelineLodader.load(raw, appliedOptions);
+                loadedPipeline = PipelineLoader.load(raw, appliedOptions);
             } catch (Throwable e) {
                 onPipelineLoadingError(raw.location, e);
             }
