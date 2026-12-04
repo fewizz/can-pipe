@@ -21,6 +21,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
@@ -65,16 +66,17 @@ public class GameRendererMixin implements GameRendererExtended {
     @Unique private Vector3f canpipe_lastCameraPos = null;
     @Unique private Matrix4f canpipe_viewMatrix = null;
     @Unique private Matrix4f canpipe_projectionMatrix = null;
-    @Unique private Matrix4f canpipe_shadowViewMatrix = null;
     @Unique private Matrix4f canpipe_lastViewMatrix;
     @Unique private Matrix4f canpipe_lastProjectionMatrix;
     @Unique private boolean canpipe_runResizePasses = false;
     @Unique private boolean canpipe_runInitPasses = false;
     @Unique private RenderTarget canpipe_originalMainRenderTarget;
 
+    @Unique private Matrix4f canpipe_shadowViewMatrix = null;
+    @Unique private Matrix4f[] canpipe_shadowProjectionMatrices = null;
+    @Unique private Vector4f[] canpipe_shadowCenters = null;
     @Unique private Vector3f[] canpipe_shadowInnerOffsets = null;
     @Unique private ShadowFrustum[] canpipe_shadowFrustums = null;
-    @Unique private Vector4f[] canpipe_shadowCenters = null;
 
     @Override public FogRenderer canpipe_getFogRenderer() { return this.fogRenderer; }
     @Override public Matrix4f canpipe_worldViewMatrix() { return this.canpipe_viewMatrix; }
@@ -115,6 +117,7 @@ public class GameRendererMixin implements GameRendererExtended {
         this.canpipe_lastProjectionMatrix = new Matrix4f().m00(Float.NEGATIVE_INFINITY);
 
         this.canpipe_shadowViewMatrix = new Matrix4f();
+        this.canpipe_shadowProjectionMatrices = new Matrix4f[] {new Matrix4f(), new Matrix4f(), new Matrix4f(), new Matrix4f()};
         this.canpipe_shadowInnerOffsets = new Vector3f[] {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
         this.canpipe_shadowCenters = new Vector4f[] {new Vector4f(), new Vector4f(), new Vector4f(), new Vector4f()};
         this.canpipe_shadowFrustums = new ShadowFrustum[4];
@@ -236,23 +239,34 @@ public class GameRendererMixin implements GameRendererExtended {
                 .mul(new Matrix4f(shortenedProjectionMatrix).mul(viewMatrix).invert())
                 .frustumAabb(min, max);  // frustum AABB in shadow view space
 
-            // those matrices aren't passed into shadow material programs,
+            // isn't passed to shadow material programs,
             // no need to worry about constant radius
-            var shadowProjectionMatrix = new Matrix4f().setOrtho(
+            var shadowProjectionMatrixForFrustum = new Matrix4f().setOrtho(
                 Math.max(min.x, center.x - cascadeRadius),  // left
                 Math.min(max.x, center.x + cascadeRadius),  // right
                 Math.max(min.y, center.y - cascadeRadius),  // bottom
                 Math.min(max.y, center.y + cascadeRadius),  // up
                 0.0F,                       // near
-               -Math.max(min.z, center.z - cascadeRadius)   // far
+                -Math.max(min.z, center.z - cascadeRadius)   // far
             );
 
             ShadowFrustum shadowFrustum = new ShadowFrustum(
-                this.canpipe_shadowViewMatrix, shadowProjectionMatrix,
+                this.canpipe_shadowViewMatrix, shadowProjectionMatrixForFrustum,
                     shortenedViewProjectionMatrix, toSunDir
             );
             shadowFrustum.prepare(this.mainCamera.position().x, this.mainCamera.position().y, this.mainCamera.position().z);
+
             this.canpipe_shadowFrustums[cascade] = shadowFrustum;
+
+            this.canpipe_shadowProjectionMatrices[cascade].setOrtho(
+                center.x - cascadeRadius,  // left
+                center.x + cascadeRadius,  // right
+                center.y - cascadeRadius,  // bottom
+                center.y + cascadeRadius,  // up
+                0.0F,                       // near
+                -(center.z - cascadeRadius),   // far
+                RenderSystem.getDevice().getDeviceInfo().isZZeroToOne() && p.settings.awareOfDepthRangeChanges()
+            );
         }
 
         profiler.pop();
@@ -297,7 +311,7 @@ public class GameRendererMixin implements GameRendererExtended {
             this.canpipe_lastViewMatrix, this.canpipe_lastProjectionMatrix,
             this.canpipe_renderFrames, renderSeconds,
             this.canpipe_lastCameraPos,
-            this.canpipe_shadowViewMatrix, this.canpipe_shadowCenters
+            this.canpipe_shadowViewMatrix, this.canpipe_shadowCenters, this.canpipe_shadowProjectionMatrices
         );
 
         this.canpipe_originType = 0;  // camera
