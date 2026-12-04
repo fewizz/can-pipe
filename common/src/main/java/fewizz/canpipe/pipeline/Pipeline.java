@@ -14,6 +14,7 @@ import org.jspecify.annotations.Nullable;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
@@ -35,8 +36,6 @@ import fewizz.canpipe.renderpearl.mixin.RenderSystemAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderDefines;
 import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.profiling.Profiler;
 import net.minecraft.world.level.Level;
@@ -240,29 +239,8 @@ public class Pipeline implements AutoCloseable {
         return materialProgram.providers.get(renderPipeline);
     }
 
-    public static void bindSpritesExtentsSampler(RenderPass renderPass, @Nullable GpuTextureView sampler0) {
+    public void bindUniforms(RenderPass renderPass, Framebuffer framebuffer, @Nullable GpuTextureView sampler0, boolean bindVanillaTextures) {
         var mc = Minecraft.getInstance();
-        MutableObject<TextureAtlas> atlas = new MutableObject<>();
-
-        if (sampler0 != null) {
-            mc.getAtlasManager().forEach((loc, possibleAtlas) -> {
-                if (atlas.get() == null && possibleAtlas.getTexture() == sampler0.texture()) {
-                    atlas.setValue(possibleAtlas);
-                }
-            });
-        }
-
-        if (atlas.get() == null) {  // we just need to bind something
-            atlas.setValue(mc.getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS));
-        }
-
-        renderPass.setUniform(
-            "canpipe_spritesExtents",
-            ((TextureAtlasExtended) atlas.get()).canpipe_getSpritesExtentsBuffer()
-        );
-    }
-
-    public void bindUniforms(RenderPass renderPass, Framebuffer framebuffer, boolean bindVanillaTextures) {
         GameRendererExtended gre = (GameRendererExtended) Minecraft.getInstance().gameRenderer;
         LevelRendererExtended lre = (LevelRendererExtended) Minecraft.getInstance().levelRenderer;
         boolean renderingShadows = lre.canpipe_getCurrentShadowCascadeIdx() >= 0;
@@ -291,8 +269,9 @@ public class Pipeline implements AutoCloseable {
         renderPass.setUniform("canpipe_ub_render_target", CanPipe.halfByteStatesUBOBufferSlice(renderTarget));
 
         if (bindVanillaTextures) {
-            // We don't know yet which render pipeline will be used
-            renderPass.setUniform("Sampler0", CanPipe.getWhitePixelTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+            if (sampler0 == null) {  // Leash
+                renderPass.setUniform("Sampler0", CanPipe.getWhitePixelTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+            }
             renderPass.setUniform("Sampler1", Minecraft.getInstance().gameRenderer.overlayTexture().getTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
             renderPass.setUniform("Sampler2", Minecraft.getInstance().gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
         }
@@ -301,6 +280,24 @@ public class Pipeline implements AutoCloseable {
             AbstractTexture texture = e.getValue();
             renderPass.setUniform(e.getKey(), texture.getTextureView(), texture.getSampler());
         }
+
+
+        MutableObject<GpuBuffer> atlasSpritesBuffer = new MutableObject<>();
+
+        if (sampler0 != null) {
+            mc.getAtlasManager().forEach((loc, possibleAtlas) -> {
+                if (atlasSpritesBuffer.get() == null && possibleAtlas.getTexture() == sampler0.texture()) {
+                    var buff = ((TextureAtlasExtended) possibleAtlas).canpipe_getSpritesExtentsBuffer();
+                    atlasSpritesBuffer.setValue(buff);
+                }
+            });
+        }
+
+        if (atlasSpritesBuffer.get() == null) {  // we need to bind something
+            atlasSpritesBuffer.setValue(CanPipe.getFullTextureAtlasExtents());
+        }
+
+        renderPass.setUniform("canpipe_spritesExtents", atlasSpritesBuffer.get());
     }
 
     public Vector3f getSunOrMoonDir(Level level, Vector3f result) {

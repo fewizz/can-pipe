@@ -61,8 +61,7 @@ public class ChunkSectionsToRenderSeparateMixin {
             Minecraft mc = Minecraft.getInstance();
             @SuppressWarnings("deprecation")
             GpuTextureView blockAtlas = mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView();
-            Pipeline.bindSpritesExtentsSampler(renderPass, blockAtlas);
-            p.bindUniforms(renderPass, fb, false);
+            p.bindUniforms(renderPass, fb, blockAtlas, false);
         }
     }
 

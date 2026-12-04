@@ -3,6 +3,7 @@ package fewizz.canpipe;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
+import java.nio.ShortBuffer;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -59,6 +60,7 @@ public class CanPipe {
 
     private static GpuBuffer quadVertexUvBuffer;
     private static GpuBuffer halfByteStatesUBOBuffer;
+    private static GpuBuffer fullTextureAtlasExtents;
     private static GpuTexture whitePixelTexture;
     private static GpuTextureView whitePixelTextureView;
 
@@ -96,9 +98,12 @@ public class CanPipe {
                 CanPipe.halfByteStatesUBOBuffer = device.createBuffer(() -> "can-pipe half-byte states", GpuBuffer.USAGE_UNIFORM, bb);
             }
 
-            CanPipe.whitePixelTexture = device.createTexture("can-pipe white", GpuTexture.USAGE_TEXTURE_BINDING | GpuTexture.USAGE_COPY_DST, GpuFormat.RGBA8_UNORM, 1, 1, 1, 1);
+            CanPipe.whitePixelTexture = device.createTexture("can-pipe white pixel", GpuTexture.USAGE_TEXTURE_BINDING | GpuTexture.USAGE_COPY_DST, GpuFormat.RGBA8_UNORM, 1, 1, 1, 1);
             IntBuffer whitePixel = stack.ints(0xFFFFFFFF);
             device.createCommandEncoder().writeToTexture(whitePixelTexture, MemoryUtil.memByteBuffer(whitePixel), 0, 0, 0, 0, 1, 1);
+
+            ShortBuffer fullTextureAtlasExtents = stack.shorts((short) 0, (short) 0, (short) 0xFFFF, (short) 0xFFFF);
+            CanPipe.fullTextureAtlasExtents = device.createBuffer(() -> "can-pipe full texture atlas extents", GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER, MemoryUtil.memByteBuffer(fullTextureAtlasExtents));
         }
 
         CanPipe.whitePixelTextureView = device.createTextureView(whitePixelTexture);
@@ -112,6 +117,7 @@ public class CanPipe {
         CanPipe.quadVertexUvBuffer.close();
         CanPipe.whitePixelTextureView.close();
         CanPipe.whitePixelTexture.close();
+        CanPipe.fullTextureAtlasExtents.close();
         CanPipe.halfByteStatesUBOBuffer.close();
 
         Uniforms.close();
@@ -120,6 +126,7 @@ public class CanPipe {
     public static @NonNull GpuBuffer getQuadBuffer() { return CanPipe.quadVertexUvBuffer; }
     public static @NonNull GpuTexture getWhitePixelTexture() { return CanPipe.whitePixelTexture; }
     public static @NonNull GpuTextureView getWhitePixelTextureView() { return CanPipe.whitePixelTextureView; }
+    public static @NonNull GpuBuffer getFullTextureAtlasExtents() { return CanPipe.fullTextureAtlasExtents; }
 
     public static @NonNull GpuBufferSlice halfByteStatesUBOBufferSlice(int value) {
         int paddedSize = Mth.roundToward(Integer.BYTES, RenderSystem.getDevice().getDeviceInfo().limits().minUniformOffsetAlignment());
