@@ -169,7 +169,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
             var descriptorBuilder = RenderPassDescriptor.builder(() -> "Shadow Cascade #"+this.canpipe_currentShadowCascadeIdx, fb.layout);
             for (var colorAttachment : fb.colorTextureViews) { descriptorBuilder.withAttachment(colorAttachment); }
             if (fb.getDepthTextureView() != null) { descriptorBuilder.withAttachment(fb.getDepthTextureView(), 1.0F); }
-            ((RenderPassDescriptorBuilderExtended) descriptorBuilder).canpipe_withoutBarrier();
+            ((RenderPassDescriptorBuilderExtended) descriptorBuilder).canpipe_withoutMemoryBarrier();
 
             try (RenderPass renderPass = commandEncoder.createRenderPass(descriptorBuilder.build())) {
                 RenderSystem.bindDefaultUniforms(renderPass);

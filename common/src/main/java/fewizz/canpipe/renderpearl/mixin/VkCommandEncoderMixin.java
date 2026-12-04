@@ -38,21 +38,24 @@ public abstract class VkCommandEncoderMixin implements CommandEncoderBackendExte
     @Unique private int canpipe_clearLayerCount = -1;
     @Unique private int canpipe_copySrcLayer = -1;
     @Unique private int canpipe_copyDstLayer = -1;
-    @Unique private boolean canpipe_noBarrierOnPendingRenderPassSubmit = false;
+     @Unique private boolean canpipe_skipMemoryBarrier = false;
+    @Unique private boolean canpipe_noMemoryBarrierOnPendingRenderPassSubmit = false;
 
     @Shadow private @Nullable VulkanRenderPass currentRenderPass;
 
     @Shadow private VkCommandBuffer commandBuffer() { return null; }
+    @Shadow private void memoryBarrier(final MemoryStack stack) {}
 
     @Override
     public void canpipe_clearDepthTexture(
-        GpuTexture texture, double depth, int baseMipLevel, int levelCount, int baseArrayLayer, int layerCount
+        GpuTexture texture, double depth, int baseMipLevel, int levelCount, int baseArrayLayer, int layerCount, boolean memoryBarrier
     ) {
         try {
             this.canpipe_clearBaseLevel = baseMipLevel;
             this.canpipe_clearLevelCount = levelCount;
             this.canpipe_clearBaseLayer = baseArrayLayer;
             this.canpipe_clearLayerCount = layerCount;
+            this.canpipe_skipMemoryBarrier = !memoryBarrier;
             this.clearDepthTexture(texture, depth);
         }
         finally {
@@ -60,18 +63,20 @@ public abstract class VkCommandEncoderMixin implements CommandEncoderBackendExte
             this.canpipe_clearLevelCount = -1;
             this.canpipe_clearBaseLayer = -1;
             this.canpipe_clearLayerCount = -1;
+            this.canpipe_skipMemoryBarrier = false;
         }
     }
 
     @Override
     public void canpipe_clearColorTexture(
-        GpuTexture texture, Vector4f color, int baseMipLevel, int levelCount, int baseArrayLayer, int layerCount
+        GpuTexture texture, Vector4f color, int baseMipLevel, int levelCount, int baseArrayLayer, int layerCount, boolean memoryBarrier
     ) {
         try {
             this.canpipe_clearBaseLevel = baseMipLevel;
             this.canpipe_clearLevelCount = levelCount;
             this.canpipe_clearBaseLayer = baseArrayLayer;
             this.canpipe_clearLayerCount = layerCount;
+            this.canpipe_skipMemoryBarrier = !memoryBarrier;
             this.clearColorTexture(texture, color);
         }
         finally {
@@ -79,6 +84,7 @@ public abstract class VkCommandEncoderMixin implements CommandEncoderBackendExte
             this.canpipe_clearLevelCount = -1;
             this.canpipe_clearBaseLayer = -1;
             this.canpipe_clearLayerCount = -1;
+            this.canpipe_skipMemoryBarrier = false;
         }
     }
 
@@ -160,11 +166,18 @@ public abstract class VkCommandEncoderMixin implements CommandEncoderBackendExte
     }
 
     @Override
-    public void canpipe_noBarrierOnPendingRenderPassSubmit() {
+    public void canpipe_memoryBarrier() {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            this.memoryBarrier(stack);
+        }
+    }
+
+    @Override
+    public void canpipe_noMemoryBarrierOnPendingRenderPassSubmit() {
         if (this.currentRenderPass == null) {
             throw new IllegalStateException("Render pass should be open");
         }
-        this.canpipe_noBarrierOnPendingRenderPassSubmit = true;
+        this.canpipe_noMemoryBarrierOnPendingRenderPassSubmit = true;
     }
 
     @ModifyArg(
@@ -241,8 +254,19 @@ public abstract class VkCommandEncoderMixin implements CommandEncoderBackendExte
         cancellable = true
     )
     void skipRenderPassMemorySubmitIfRequested(CallbackInfo ci) {
-        if (this.canpipe_noBarrierOnPendingRenderPassSubmit) {
-            this.canpipe_noBarrierOnPendingRenderPassSubmit = false;
+        if (this.canpipe_noMemoryBarrierOnPendingRenderPassSubmit) {
+            this.canpipe_noMemoryBarrierOnPendingRenderPassSubmit = false;
+            ci.cancel();
+        }
+    }
+
+    @Inject(
+        method = "memoryBarrier(Lorg/lwjgl/system/MemoryStack;)V",
+        at = @At("HEAD"),
+        cancellable = true
+    )
+    void skipMemoryBarrierIfRequested(CallbackInfo ci) {
+        if (this.canpipe_skipMemoryBarrier) {
             ci.cancel();
         }
     }

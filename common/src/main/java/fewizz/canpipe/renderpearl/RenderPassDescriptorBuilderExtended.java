@@ -2,6 +2,6 @@ package fewizz.canpipe.renderpearl;
 
 public interface RenderPassDescriptorBuilderExtended {
 
-    void canpipe_withoutBarrier();
+    void canpipe_withoutMemoryBarrier();
 
 }

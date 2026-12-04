@@ -27,13 +27,13 @@ public class FrontendCommandEncoderMixin implements CommandEncoderExtended {
     @Final @Shadow private CommandEncoderBackend backend;
 
     @Override
-    public void canpipe_clearDepthTexture(GpuTexture texture, double depth, int baseMipLevel, int levelCount, int baseArrayLayer, int layerCount) {
-        ((CommandEncoderBackendExtended) this.backend).canpipe_clearDepthTexture(texture, depth, baseMipLevel, levelCount, baseArrayLayer, layerCount);
+    public void canpipe_clearDepthTexture(GpuTexture texture, double depth, int baseMipLevel, int levelCount, int baseArrayLayer, int layerCount, boolean memoryBarrier) {
+        ((CommandEncoderBackendExtended) this.backend).canpipe_clearDepthTexture(texture, depth, baseMipLevel, levelCount, baseArrayLayer, layerCount, memoryBarrier);
     }
 
     @Override
-    public void canpipe_clearColorTexture(GpuTexture texture, Vector4f color, int baseMipLevel, int levelCount, int baseArrayLayer, int layerCount) {
-        ((CommandEncoderBackendExtended) this.backend).canpipe_clearColorTexture(texture, color, baseMipLevel, levelCount, baseArrayLayer, layerCount);
+    public void canpipe_clearColorTexture(GpuTexture texture, Vector4f color, int baseMipLevel, int levelCount, int baseArrayLayer, int layerCount, boolean memoryBarrier) {
+        ((CommandEncoderBackendExtended) this.backend).canpipe_clearColorTexture(texture, color, baseMipLevel, levelCount, baseArrayLayer, layerCount, memoryBarrier);
     }
 
     @Override
@@ -44,6 +44,11 @@ public class FrontendCommandEncoderMixin implements CommandEncoderExtended {
     @Override
     public void canpipe_blitImage(GpuTexture srcTexture, GpuTexture dstTexture) {
         ((CommandEncoderBackendExtended) this.backend).canpipe_blitImage(srcTexture, dstTexture);
+    }
+
+    @Override
+    public void canpipe_memoryBarrier() {
+        ((CommandEncoderBackendExtended) this.backend).canpipe_memoryBarrier();
     }
 
     @ModifyExpressionValue(
@@ -67,9 +72,9 @@ public class FrontendCommandEncoderMixin implements CommandEncoderExtended {
         if (
             descriptor.label() instanceof WrappedStringSupplierWithExtraElement wss &&
             wss.element() instanceof RenderPassDescriptorExtraOptions extra &&
-            extra.withoutBarrier()
+            extra.withoutMemoryBarrier()
         ) {
-            ((CommandEncoderBackendExtended) this.backend).canpipe_noBarrierOnPendingRenderPassSubmit();
+            ((CommandEncoderBackendExtended) this.backend).canpipe_noMemoryBarrierOnPendingRenderPassSubmit();
         }
     }
 

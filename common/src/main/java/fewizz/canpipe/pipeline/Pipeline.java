@@ -115,20 +115,20 @@ public class Pipeline implements AutoCloseable {
     ) {}
 
     public static record Passes(
-        List<Pass> onInit,
-        List<Pass> beforeWorldRender,
-        List<Pass> fabulous,
-        List<Pass> afterRenderHand,
-        List<Pass> onResize
+        StagedPasses onInit,
+        StagedPasses onResize,
+        StagedPasses beforeWorldRender,
+        StagedPasses fabulous,
+        StagedPasses afterRenderHand
     ) implements AutoCloseable {
 
         @Override
         public void close() {
-            this.onInit.forEach(Pass::close);
-            this.onResize.forEach(Pass::close);
-            this.beforeWorldRender.forEach(Pass::close);
-            this.fabulous.forEach(Pass::close);
-            this.afterRenderHand.forEach(Pass::close);
+            this.onInit.close();
+            this.onResize.close();
+            this.beforeWorldRender.close();
+            this.fabulous.close();
+            this.afterRenderHand.close();
         }
 
     }
@@ -238,20 +238,14 @@ public class Pipeline implements AutoCloseable {
         CommandEncoder commandEncoder = RenderSystem.getDevice().createCommandEncoder();
 
         if (runInitPasses) {
-            for (Pass pass : this.passes.onInit) {
-                pass.apply(commandEncoder);
-            }
+            this.passes.onInit.apply(commandEncoder);
         }
 
         if (runResizePasses) {
-            for (Pass pass : this.passes.onResize) {
-                pass.apply(commandEncoder);
-            }
+            this.passes.onResize.apply(commandEncoder);
         }
 
-        for (Pass pass : this.passes.beforeWorldRender) {
-            pass.apply(commandEncoder);
-        }
+        this.passes.beforeWorldRender.apply(commandEncoder);
 
         Profiler.get().pop();
     }
@@ -261,9 +255,7 @@ public class Pipeline implements AutoCloseable {
 
         CommandEncoder commandEncoder = RenderSystem.getDevice().createCommandEncoder();
 
-        for (Pass pass : this.passes.fabulous) {
-            pass.apply(commandEncoder);
-        }
+        this.passes.fabulous.apply(commandEncoder);
 
         Profiler.get().pop();
     }
@@ -273,9 +265,7 @@ public class Pipeline implements AutoCloseable {
 
         CommandEncoder commandEncoder = RenderSystem.getDevice().createCommandEncoder();
 
-        for (Pass pass : this.passes.afterRenderHand) {
-            pass.apply(commandEncoder);
-        }
+        this.passes.afterRenderHand.apply(commandEncoder);
 
         Profiler.get().pop();
     }

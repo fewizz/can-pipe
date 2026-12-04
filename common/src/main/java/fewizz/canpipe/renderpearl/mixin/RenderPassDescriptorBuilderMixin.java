@@ -17,11 +17,11 @@ import fewizz.canpipe.util.WrappedStringSupplierWithExtraElement;
 @Mixin(RenderPassDescriptor.Builder.class)
 public class RenderPassDescriptorBuilderMixin implements RenderPassDescriptorBuilderExtended {
 
-    @Unique boolean canpipe_withoutBarrier = false;
+    @Unique boolean canpipe_withoutMemoryBarrier = false;
 
     @Override
-    public void canpipe_withoutBarrier() {
-        this.canpipe_withoutBarrier = true;
+    public void canpipe_withoutMemoryBarrier() {
+        this.canpipe_withoutMemoryBarrier = true;
     }
 
     @ModifyArg(
@@ -33,7 +33,7 @@ public class RenderPassDescriptorBuilderMixin implements RenderPassDescriptorBui
         index = 0
     )
     public Supplier<String> onBuild(Supplier<String> label) {
-        if (this.canpipe_withoutBarrier) {
+        if (this.canpipe_withoutMemoryBarrier) {
             label = new WrappedStringSupplierWithExtraElement<>(label, new RenderPassDescriptorExtraOptions(true));
         }
         return label;

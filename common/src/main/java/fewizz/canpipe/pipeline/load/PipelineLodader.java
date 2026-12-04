@@ -14,7 +14,6 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.function.BiFunction;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.tuple.Pair;
@@ -32,6 +31,7 @@ import fewizz.canpipe.pipeline.Pipeline;
 import fewizz.canpipe.pipeline.Pipeline.MaterialProgram;
 import fewizz.canpipe.pipeline.Program;
 import fewizz.canpipe.pipeline.RawPipeline;
+import fewizz.canpipe.pipeline.StagedPasses;
 import fewizz.canpipe.pipeline.Texture;
 import fewizz.canpipe.renderpearl.GpuTextureViewExtended;
 import fewizz.canpipe.renderpearl.mixin.PipelineCacheAccessor;
@@ -65,7 +65,12 @@ public class PipelineLodader {
         Map<String, Framebuffer> framebuffers = new HashMap<>();
         Map<Pair<String, Pair<List<GpuFormat>, GpuFormat>>, Program> programs = new HashMap<>();
 
-        Pipeline.Passes passes = new Pipeline.Passes(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        StagedPasses.Builder onInitPasses = new StagedPasses.Builder();
+        StagedPasses.Builder onResizePasses = new StagedPasses.Builder();
+        StagedPasses.Builder beforeWorldRenderPasses = new StagedPasses.Builder();
+        StagedPasses.Builder fabulousPasses = new StagedPasses.Builder();
+        StagedPasses.Builder afterRenderHandPasses = new StagedPasses.Builder();
+
         Pipeline.Shadows shadows = null;
         Pipeline.Targets targets = null;
         Pipeline.FabulousTargets fabulousTargets = null;
@@ -285,7 +290,8 @@ public class PipelineLodader {
         CompletableFuture<Void> passesAreLoaded = loadPasses(
             rawPipeline, pipelineJson, appliedOptions,
             getOrLoadOptionalFramebuffer, getOrLoadPipelineOrResourcepackTexture, getOrLoadProgram,
-            passes, localExecutor
+            onInitPasses, onResizePasses, beforeWorldRenderPasses, fabulousPasses, afterRenderHandPasses,
+            localExecutor
         );
 
         List<Throwable> throwables = new ArrayList<>();
@@ -317,7 +323,11 @@ public class PipelineLodader {
         }
 
         } catch (Throwable t) {
-            passes.close();
+            onInitPasses.close();
+            onResizePasses.close();
+            beforeWorldRenderPasses.close();
+            fabulousPasses.close();
+            afterRenderHandPasses.close();
 
             framebuffers.values().forEach(Framebuffer::destroyBuffers);
             textures.values().forEach(Texture::close);
@@ -337,7 +347,12 @@ public class PipelineLodader {
 
         return new Pipeline(
             rawPipeline.location, rawPipeline.options, appliedOptions,
-            settings, passes, shadows, targets, fabulousTargets, materialProgram,
+            settings,
+            new Pipeline.Passes(
+                onInitPasses.build(), onResizePasses.build(), beforeWorldRenderPasses.build(),
+                fabulousPasses.build(), afterRenderHandPasses.build()
+            ),
+            shadows, targets, fabulousTargets, materialProgram,
             textures, framebuffers, programs, getShaderSource
         );
     }
@@ -504,7 +519,8 @@ public class PipelineLodader {
         Function<String, Optional<Framebuffer>> getOrLoadOptionalFramebuffer,
         Function<String, Optional<TextureHandle>> getOrLoadPipelineOrResourcepackTexture,
         BiFunction<String, Framebuffer, CompletableFuture<Program>> getOrLoadProgram,
-        Pipeline.Passes passes,
+        StagedPasses.Builder onInitPasses, StagedPasses.Builder onResizePasses, StagedPasses.Builder beforeWorldRenderPasses,
+        StagedPasses.Builder fabulousPasses, StagedPasses.Builder afterRenderHandPasses,
         Executor localExecutor
     ) {
         // passes
@@ -517,7 +533,7 @@ public class PipelineLodader {
             return appliedOptions.getOrDefault(element, element.defaultValue);
         };
 
-        BiFunction<String, List<Pass>, CompletableFuture<Void>> loadPasses = (name, passesList) -> {
+        BiFunction<String, StagedPasses.Builder, CompletableFuture<Void>> loadPasses = (name, stagedPasses) -> {
             JsonObject passesJson = pipelineJson.getObject(name);
             if (passesJson == null) { return CompletableFuture.completedFuture(null); }
 
@@ -538,22 +554,21 @@ public class PipelineLodader {
             return CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new)).whenCompleteAsync(
                 (_, _) -> {
                     RenderSystem.assertOnRenderThread();
-                    passesList.addAll(
-                        futures.stream()
+                    futures.stream()
                         .filter(f -> !f.isCompletedExceptionally() && f.join().isPresent())
                         .map(f -> f.join().get())
-                        .collect(Collectors.toList()));
+                        .forEach(pass -> stagedPasses.addPass(pass));
                 },
                 localExecutor
             );
         };
 
         return CompletableFuture.allOf(
-            loadPasses.apply("onInit", passes.onInit()),
-            loadPasses.apply("onResize", passes.onResize()),
-            loadPasses.apply("beforeWorldRender", passes.beforeWorldRender()),
-            loadPasses.apply("fabulous", passes.fabulous()),
-            loadPasses.apply("afterRenderHand", passes.afterRenderHand())
+            loadPasses.apply("onInit", onInitPasses),
+            loadPasses.apply("onResize", onResizePasses),
+            loadPasses.apply("beforeWorldRender", beforeWorldRenderPasses),
+            loadPasses.apply("fabulous", fabulousPasses),
+            loadPasses.apply("afterRenderHand", afterRenderHandPasses)
         );
     }
 
