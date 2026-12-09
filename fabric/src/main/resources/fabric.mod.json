@@ -1,6 +1,6 @@
 {
 	"schemaVersion": 1,
-	"id": "${mod_id}",
+	"id": "canpipe",
 	"version": "${version}",
 	"name": "${mod_name}",
 	"description": "${description}",
@@ -16,18 +16,22 @@
 			"fewizz.canpipe.fabric.CanPipeClientInitializer"
 		]
 	},
-	"icon": "assets/${mod_id}/icon.png",
+	"icon": "assets/can-pipe/icon.png",
 	"environment": "client",
 	"mixins": [
-		"${mod_id}.mixins.json",
-		"${mod_id}.renderpearl.mixins.json",
-		"${mod_id}.compat.xaero.mixins.json",
-		"${mod_id}.compat.indigo.mixins.json"
+		"canpipe.mixins.json",
+		"canpipe.renderpearl.mixins.json",
+		"canpipe.compat.xaero.mixins.json",
+		"canpipe.compat.indigo.mixins.json"
 	],
-	"accessWidener" : "${mod_id}.accesswidener",
+	"accessWidener" : "canpipe.accesswidener",
 	"depends": {
 		"fabricloader": ">=0.16.2",
 		"minecraft": "${minecraft_version}",
 		"java": ">=21"
+	},
+	"breaks": {
+		"sodium": "*",
+		"iris": "*"
 	}
 }

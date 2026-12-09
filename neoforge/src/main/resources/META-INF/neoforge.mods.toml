@@ -3,32 +3,32 @@ loaderVersion = "${neoforge_loader_version_range}"
 license = "${license}"
 
 [[mods]]
-modId = "${mod_id}"
+modId = "canpipe"
 version = "${version}"
 displayName = "${mod_name}"
-iconFile="assets/${mod_id}/icon.png"
-credits="${credits}"
+iconFile = "assets/can-pipe/icon.png"
+credits = "${credits}"
 description = '''${description}'''
 
 [[mixins]]
-config = "${mod_id}.renderpearl.mixins.json"
+config = "canpipe.renderpearl.mixins.json"
 
 [[mixins]]
-config = "${mod_id}.compat.xaero.mixins.json"
+config = "canpipe.compat.xaero.mixins.json"
 
 [[mixins]]
-config = "${mod_id}.mixins.json"
+config = "canpipe.mixins.json"
 
-[[dependencies.${mod_id}]]
+[[dependencies.canpipe]]
 modId = "neoforge"
-type="required"
+type = "required"
 versionRange = "[${neoforge_minimal_version},)"
 ordering = "NONE"
 side = "CLIENT"
 
-[[dependencies.${mod_id}]]
+[[dependencies.canpipe]]
 modId = "minecraft"
-type="required"
+type = "required"
 versionRange = "${neoforge_minecraft_version_range}"
 ordering = "NONE"
 side = "CLIENT"
