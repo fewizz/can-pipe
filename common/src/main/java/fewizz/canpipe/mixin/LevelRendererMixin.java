@@ -1,6 +1,7 @@
 package fewizz.canpipe.mixin;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.function.Supplier;
@@ -56,6 +57,7 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LevelTargetBundle;
 import net.minecraft.client.renderer.RenderBuffers;
 import net.minecraft.client.renderer.SkyRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollection;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.WeatherEffectRenderer;
@@ -64,6 +66,7 @@ import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.feature.FeatureFrameContext;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
@@ -369,14 +372,48 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
 
         if (renderPass != null) throw new RuntimeException("Expected renderPass to be null");
 
+        FeatureFrameContext context = Objects.requireNonNull(((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_getContext());
+        SubmitNodeStorage submitNodeStorage = Objects.requireNonNull(((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_getSubmitNodeStorage());
+
         var descriptor = RenderPassDescriptor.builder(() -> "Translucent Features");
         for (var colorAttachment : p.targets.solid().colorTextureViews) { descriptor.withColorAttachment(colorAttachment); }
         descriptor.withDepthAttachment(p.targets.solid().getDepthTextureView());
         descriptor.withRenderArea(new RenderPass.RenderArea(0, 0, p.targets.solid().width, p.targets.solid().height));
 
-        try (RenderPass newRenderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(descriptor.build())) {
-            RenderSystem.bindDefaultUniforms(newRenderPass);
-            operation.call(instance, newRenderPass);
+        try (RenderPass solidRenderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(descriptor.build())) {
+            RenderSystem.bindDefaultUniforms(solidRenderPass);
+
+            for (SubmitNodeCollection collection : submitNodeStorage.getSubmitsPerOrder().values()) {
+                ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.shadows, context, solidRenderPass);
+                ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.translucentModels, context, solidRenderPass);
+                ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.nameTags, context, solidRenderPass);
+                ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.texts, context, solidRenderPass);
+                ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.translucentCustomGeometry, context, solidRenderPass);
+            }
+            for (SubmitNodeCollection collection : submitNodeStorage.getSubmitsPerOrder().values()) {
+                ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.shapeOutlines, context, solidRenderPass);
+                ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.translucentGizmos, context, solidRenderPass);
+            }
+            for (SubmitNodeCollection collection : submitNodeStorage.getSubmitsPerOrder().values()) {
+                ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.translucentBlocksAndItems, context, solidRenderPass);
+                ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.breakingOverlay, context, solidRenderPass);
+                // ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.waterMask, context, solidRenderPass);  // see below
+            }
+        }
+
+        descriptor = RenderPassDescriptor.builder(() -> "Water Mask");
+        for (var colorAttachment : p.targets.translucentTerrain().colorTextureViews) { descriptor.withColorAttachment(colorAttachment); }
+        descriptor.withDepthAttachment(p.targets.translucentTerrain().getDepthTextureView());
+        descriptor.withRenderArea(new RenderPass.RenderArea(0, 0, p.targets.translucentTerrain().width, p.targets.translucentTerrain().height));
+
+        if (instance.hasAnyWaterMask()) {
+            try (RenderPass translucentTerrainRenderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(descriptor.build())) {
+                RenderSystem.bindDefaultUniforms(translucentTerrainRenderPass);
+
+                for (SubmitNodeCollection collection : submitNodeStorage.getSubmitsPerOrder().values()) {
+                    ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.waterMask, context, translucentTerrainRenderPass);
+                }
+            }
         }
     }
 
