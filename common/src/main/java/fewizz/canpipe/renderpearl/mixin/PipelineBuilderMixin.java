@@ -215,15 +215,12 @@ public abstract class PipelineBuilderMixin implements PipelineBuilderExtended {
             var vertexOutputsToIgnore = vertexOutputs.stream().filter(v -> !fragmentInputsByName.containsKey(v.name())).map(v -> v.name()).toList();
             var fragmentInputsToIgnore = fragmentInputs.stream().filter(v -> !vertexOutputsByName.containsKey(v.name())).map(v -> v.name()).toList();
 
-            // Spvc.spvc_type_get_num_array_dimensions(0);
-
             Function<SpvModule.Reflection.InterfaceVariable, Integer> interfaceVarSlots = v -> {
                 int columns = Spvc.spvc_type_get_columns(((SpvModuleTypeHandleAccessor) v.type()).canpipe_getTypeHandle());
 
                 int slots = columns;
 
                 for (int d = 0; d < v.type().arrayDimensions(); ++d) {
-                    System.out.println(v.type().arrayLength(d));
                     slots *= v.type().arrayLength(d);
                 }
 
