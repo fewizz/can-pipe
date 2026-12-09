@@ -13,6 +13,7 @@
 		"MutableMeshImplMixin",
 		"MutableQuadViewImplMixin",
 		"QuadViewImplMixin",
+		"SectionBufferBuilderMixin",
 		"VanillaBlockModelPartEncoderMixin"
 	]
 }

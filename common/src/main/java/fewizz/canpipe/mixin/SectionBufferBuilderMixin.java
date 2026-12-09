@@ -2,9 +2,13 @@ package fewizz.canpipe.mixin;
 
 import org.apache.commons.lang3.tuple.Pair;
 import org.joml.Vector2f;
+import org.joml.Vector2fc;
 import org.joml.Vector3f;
+import org.joml.Vector3fc;
 import org.lwjgl.system.MemoryUtil;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -19,10 +23,13 @@ import fewizz.canpipe.mixininterface.TextureAtlasSpriteExtended;
 import fewizz.canpipe.pipeline.Pipelines;
 import fewizz.canpipe.util.NormalAndTangent;
 import net.minecraft.client.model.geom.builders.UVPair;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 
-@Mixin(SectionBufferBuilder.class)
+@Mixin(value = SectionBufferBuilder.class, priority = 1001)
 public class SectionBufferBuilderMixin implements SectionBufferBuilderExtended {
+
+    @Shadow @Final private ChunkSectionLayer layer;
 
     @Unique private boolean canpipe_extended;
     @Unique private Material canpipe_pendingMaterial;
@@ -71,6 +78,15 @@ public class SectionBufferBuilderMixin implements SectionBufferBuilderExtended {
         var uv1 = canpipe_unpackUV(bakedQuad.packedUV1());
         var uv2 = canpipe_unpackUV(bakedQuad.packedUV2());
 
+        this.canpipe_setNormalAndTangent(v0, v1, v2, v3, uv0, uv1, uv2, pointer, vertexBufferBakedFaceCornerSize);
+    }
+
+    @Unique
+    private void canpipe_setNormalAndTangent(
+        Vector3fc v0, Vector3fc v1, Vector3fc v2, Vector3fc v3,
+        Vector2fc uv0, Vector2fc uv1, Vector2fc uv2,
+        long pointer, int vertexBufferBakedFaceCornerSize
+    ) {
         // Normal
         Vector3f normal0 = NormalAndTangent.computeNormal(v0.x(), v0.y(), v0.z(), v1.x(), v1.y(), v1.z(), v2.x(), v2.y(), v2.z());
         Vector3f normal1 = NormalAndTangent.computeNormal(v2.x(), v2.y(), v2.z(), v3.x(), v3.y(), v3.z(), v0.x(), v0.y(), v0.z());
