@@ -8,7 +8,6 @@ import org.lwjgl.vulkan.VK12;
 import org.lwjgl.vulkan.VkCommandBuffer;
 import org.lwjgl.vulkan.VkImageBlit;
 import org.lwjgl.vulkan.VkImageCopy;
-import org.lwjgl.vulkan.VkImageMemoryBarrier;
 import org.lwjgl.vulkan.VkImageSubresourceLayers;
 import org.lwjgl.vulkan.VkImageSubresourceRange;
 import org.lwjgl.vulkan.VkOffset3D;
@@ -117,19 +116,6 @@ public abstract class VkCommandEncoderMixin implements CommandEncoderBackendExte
             imageSubresourceRange.baseArrayLayer(0);
             imageSubresourceRange.layerCount(1);
 
-            var imageBarrier = VkImageMemoryBarrier.calloc(1, stack).sType$Default();
-            imageBarrier.srcAccessMask(VK12.VK_ACCESS_MEMORY_READ_BIT | VK12.VK_ACCESS_MEMORY_WRITE_BIT);
-            imageBarrier.dstAccessMask(VK12.VK_ACCESS_MEMORY_READ_BIT | VK12.VK_ACCESS_MEMORY_WRITE_BIT);
-            imageBarrier.dstQueueFamilyIndex(VK12.VK_QUEUE_FAMILY_IGNORED);
-            imageBarrier.srcQueueFamilyIndex(VK12.VK_QUEUE_FAMILY_IGNORED);
-            imageBarrier.subresourceRange(imageSubresourceRange);
-            imageBarrier.dstAccessMask(VK12.VK_ACCESS_TRANSFER_READ_BIT);
-            imageBarrier.oldLayout(VK12.VK_IMAGE_LAYOUT_GENERAL);
-            imageBarrier.newLayout(VK12.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-            imageBarrier.image(((VulkanGpuTexture) dstTexture).vkImage());
-            // wait for nothing, this is just the swapchain image
-            VK12.vkCmdPipelineBarrier(this.commandBuffer(), VK12.VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK12.VK_PIPELINE_STAGE_TRANSFER_BIT, 0, null, null, imageBarrier);
-
             final var regions = VkImageBlit.calloc(1, stack);
 
             final var srcSubresourceLayer = VkImageSubresourceLayers.calloc(stack);
@@ -151,17 +137,12 @@ public abstract class VkCommandEncoderMixin implements CommandEncoderBackendExte
             VK12.vkCmdBlitImage(
                 this.commandBuffer(),
                 ((VulkanGpuTexture) srcTexture).vkImage(), VK12.VK_IMAGE_LAYOUT_GENERAL,
-                ((VulkanGpuTexture) dstTexture).vkImage(), VK12.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                ((VulkanGpuTexture) dstTexture).vkImage(), VK12.VK_IMAGE_LAYOUT_GENERAL,
                 regions,
                 VK12.VK_FILTER_NEAREST
             );
 
-            imageBarrier.oldLayout(VK12.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-            imageBarrier.newLayout(VK12.VK_IMAGE_LAYOUT_GENERAL);
-            imageBarrier.srcAccessMask(VK12.VK_ACCESS_TRANSFER_WRITE_BIT);
-            imageBarrier.dstAccessMask(0);
-
-            VK12.vkCmdPipelineBarrier(this.commandBuffer(), VK12.VK_PIPELINE_STAGE_TRANSFER_BIT, VK12.VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, null, null, imageBarrier);
+            this.memoryBarrier(stack);
         }
     }
 
