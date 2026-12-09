@@ -395,9 +395,22 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
                 ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.translucentGizmos, context, solidRenderPass);
             }
             for (SubmitNodeCollection collection : submitNodeStorage.getSubmitsPerOrder().values()) {
-                ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.translucentBlocksAndItems, context, solidRenderPass);
+                // ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.translucentBlocksAndItems, context, solidRenderPass);
                 ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.breakingOverlay, context, solidRenderPass);
                 // ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.waterMask, context, solidRenderPass);  // see below
+            }
+        }
+
+        descriptor = RenderPassDescriptor.builder(() -> "Translucent Blocks and Items");
+        for (var colorAttachment : p.targets.translucentItemEntity().colorTextureViews) { descriptor.withColorAttachment(colorAttachment); }
+        descriptor.withDepthAttachment(p.targets.translucentItemEntity().getDepthTextureView());
+        descriptor.withRenderArea(new RenderPass.RenderArea(0, 0, p.targets.translucentItemEntity().width, p.targets.translucentItemEntity().height));
+
+        try (RenderPass itemEntityRenderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(descriptor.build())) {
+            RenderSystem.bindDefaultUniforms(itemEntityRenderPass);
+
+            for (SubmitNodeCollection collection : submitNodeStorage.getSubmitsPerOrder().values()) {
+                ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.translucentBlocksAndItems, context, itemEntityRenderPass);
             }
         }
 
