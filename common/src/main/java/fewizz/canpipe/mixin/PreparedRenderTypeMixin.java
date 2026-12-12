@@ -1,6 +1,10 @@
 package fewizz.canpipe.mixin;
 
+import java.util.List;
+
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -17,9 +21,12 @@ import fewizz.canpipe.pipeline.MaterialProgramProvider;
 import fewizz.canpipe.pipeline.Pipeline;
 import fewizz.canpipe.pipeline.Pipelines;
 import net.minecraft.client.renderer.rendertype.PreparedRenderType;
+import net.minecraft.client.renderer.rendertype.PreparedRenderType.Texture;
 
 @Mixin(PreparedRenderType.class)
 public class PreparedRenderTypeMixin {
+
+    @Shadow @Final public List<PreparedRenderType.Texture> textures;
 
     @WrapOperation(
         method = "draw",
@@ -56,8 +63,8 @@ public class PreparedRenderTypeMixin {
         if (p != null) {
             MaterialProgramProvider provider = p.getMaterialProgramProvider(renderPipeline);
             if (provider != null) {
-                Pipeline.bindSpritesExtentsSampler(renderPass, p.targets.solid().getColorTextureView());
-                p.bindUniforms(renderPass, p.targets.solid(), true);
+                var sampler0 = this.textures.stream().filter(t -> t.name().equals("Sampler0")).findFirst().map(Texture::textureView).orElse(null);
+                p.bindUniforms(renderPass, p.targets.solid(), sampler0, true);
             }
         }
     }

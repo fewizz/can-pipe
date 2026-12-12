@@ -89,8 +89,8 @@ public class QuadParticleFeatureRendererMixin {
     ) {
         Pipeline p = Pipelines.getCurrent();
         if (p != null) {
-            Pipeline.bindSpritesExtentsSampler(renderPass, texture.textureView());
-            p.bindUniforms(renderPass, entry.getKey().translucent() ? p.targets.translucentParticles() : p.targets.solid(), true);
+            var fb = entry.getKey().translucent() ? p.targets.translucentParticles() : p.targets.solid();
+            p.bindUniforms(renderPass, fb, texture.textureView(), true);
         }
     }
 
