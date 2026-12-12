@@ -18,10 +18,12 @@ import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 
+import fewizz.canpipe.mixininterface.LevelRendererExtended;
 import fewizz.canpipe.pipeline.MaterialProgramProvider;
 import fewizz.canpipe.pipeline.Pipeline;
 import fewizz.canpipe.pipeline.Pipelines;
 import fewizz.canpipe.renderpearl.mixin.FrontendRenderPassAccessor;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 import net.minecraft.client.renderer.rendertype.PreparedRenderType.Texture;
 
@@ -29,6 +31,21 @@ import net.minecraft.client.renderer.rendertype.PreparedRenderType.Texture;
 public class PreparedRenderTypeMixin {
 
     @Shadow @Final public List<PreparedRenderType.Texture> textures;
+
+    @Inject(method = "draw", at = @At(value = "HEAD"), cancellable = true)
+    void ignoreNonManagedPipelineWhenRenderingShadows(
+        CallbackInfo ci, @Local RenderPipeline renderPipeline
+    ) {
+        Pipeline p = Pipelines.getCurrent();
+        boolean renderingShadows = ((LevelRendererExtended) Minecraft.getInstance().levelRenderer).canpipe_getCurrentShadowCascadeIdx() >= 0;
+
+        if (p != null && renderingShadows) {
+            MaterialProgramProvider provider = p.getMaterialProgramProvider(renderPipeline);
+            if (provider == null) {  // Not managed, skipping
+                ci.cancel();
+            }
+        }
+    }
 
     @WrapOperation(
         method = "draw",
