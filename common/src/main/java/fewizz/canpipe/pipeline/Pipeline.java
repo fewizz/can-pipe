@@ -360,6 +360,10 @@ public class Pipeline implements AutoCloseable {
         var materialProgram = !isRenderingShadows ? this.materialProgram : this.shadows.materialProgram;
 
         var provider = materialProgram.providers.computeIfAbsent(renderPipeline, k -> {
+            if (!CanPipe.shouldRenderPipelineBeReplaced(renderPipeline)) {
+                return null;
+            }
+
             try {
                 return MaterialProgramLoader.load(
                     renderPipeline, this.settings, isRenderingShadows, this.shadows, materialProgram, this.options, this.appliedOptions, this.shaderSourceCache

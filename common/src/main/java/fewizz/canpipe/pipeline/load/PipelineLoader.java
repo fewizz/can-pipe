@@ -39,7 +39,6 @@ import fewizz.canpipe.renderpearl.mixin.RenderSystemAccessor;
 import fewizz.canpipe.util.JanksonUtils;
 import fewizz.canpipe.util.MoonPhasesTexture;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.resources.Identifier;
 
@@ -105,17 +104,7 @@ public class PipelineLoader {
         // Preloading *some* MaterialProgramProviders, or more specifically, precompiling from glsl to spv
         List<RenderPipeline> renderPipelinesToReplace = currentVanillaPipelineCache.keySet().stream()
             .map(k -> k.pipeline())
-            .filter(p ->
-                p.getLocation().getNamespace().equals("minecraft") &&
-                !p.getLocation().getPath().contains("_glint") && (
-                    // p.getLocation().getPath().startsWith("pipeline/terrain_") ||
-                    p.getLocation().getPath().startsWith("pipeline/entity_") ||
-                    p.getLocation().getPath().startsWith("pipeline/particles_") ||
-                    p.getLocation().getPath().startsWith("pipeline/lines_") ||
-                    p.getLocation().getPath().startsWith("pipeline/item_")
-                ) &&
-                p != RenderPipelines.ENTITY_OUTLINE_BLIT
-            )
+            .filter(p -> CanPipe.shouldRenderPipelineBeReplaced(p))
             .toList();
 
         try {

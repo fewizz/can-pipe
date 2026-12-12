@@ -18,6 +18,7 @@ import org.lwjgl.util.spvc.Spvc;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
@@ -40,6 +41,7 @@ import fewizz.canpipe.renderpearl.GpuTextureViewExtended;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.feature.ItemFeatureRenderer;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
@@ -260,6 +262,19 @@ public class CanPipe {
             id = id.withPath(path);
         }
         return id;
+    }
+
+    public static boolean shouldRenderPipelineBeReplaced(RenderPipeline p) {
+        return  // Heuristics :atomcry:
+            p.getLocation().getNamespace().equals("minecraft") &&
+            p != RenderPipelines.ENTITY_OUTLINE_BLIT &&
+            !p.getLocation().getPath().contains("_glint") &&
+            (
+                p.getLocation().getPath().startsWith("pipeline/terrain_") ||
+                p.getLocation().getPath().startsWith("pipeline/entity_") ||
+                p.getLocation().getPath().startsWith("pipeline/particles_") ||
+                p.getLocation().getPath().startsWith("pipeline/item_")
+            );
     }
 
     public static CompareOp reverseCompareOp(CompareOp op) {
