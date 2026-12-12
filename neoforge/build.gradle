@@ -79,7 +79,6 @@ processResources {
         'neoforge_minecraft_version_range': neoforge_minecraft_version_range,
         'mod_name'                        : mod_name,
         'mod_author'                      : mod_author,
-        'mod_id'                          : mod_id,
         'license'                         : license,
         'description'                     : project.description,
         'neoforge_current_version'        : neoforge_current_version,
