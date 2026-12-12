@@ -396,14 +396,29 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
                 ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.texts, context, solidRenderPass);
                 ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.translucentCustomGeometry, context, solidRenderPass);
             }
-            for (SubmitNodeCollection collection : submitNodeStorage.getSubmitsPerOrder().values()) {
-                ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.shapeOutlines, context, solidRenderPass);
-                ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.translucentGizmos, context, solidRenderPass);
+            if (p.fabulousTargets == null) {
+                for (SubmitNodeCollection collection : submitNodeStorage.getSubmitsPerOrder().values()) {
+                    ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.shapeOutlines, context, solidRenderPass);
+                    ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.translucentGizmos, context, solidRenderPass);
+                }
             }
             for (SubmitNodeCollection collection : submitNodeStorage.getSubmitsPerOrder().values()) {
                 // ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.translucentBlocksAndItems, context, solidRenderPass);
                 ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.breakingOverlay, context, solidRenderPass);
                 // ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.waterMask, context, solidRenderPass);  // see below
+            }
+        }
+
+        if (p.fabulousTargets != null) {
+            descriptor = RenderPassDescriptor.builder(() -> "Shape Outlines", p.fabulousTargets.translucentItemEntity().layout);
+            for (var colorAttachment : p.fabulousTargets.translucentItemEntity().colorTextureViews) { descriptor.withAttachment(colorAttachment); }
+            descriptor.withAttachment(p.fabulousTargets.translucentItemEntity().getDepthTextureView());
+
+            try (RenderPass OutlinesRenderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(descriptor.build())) {
+                for (SubmitNodeCollection collection : submitNodeStorage.getSubmitsPerOrder().values()) {
+                    ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.shapeOutlines, context, OutlinesRenderPass);
+                    ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.translucentGizmos, context, OutlinesRenderPass);
+                }
             }
         }
 
