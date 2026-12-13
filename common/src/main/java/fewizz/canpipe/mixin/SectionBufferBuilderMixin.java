@@ -96,25 +96,29 @@ public class SectionBufferBuilderMixin implements SectionBufferBuilderExtended {
             canpipe_normalIntValueWithoutClamp(mid.x),
             canpipe_normalIntValueWithoutClamp(mid.y),
             canpipe_normalIntValueWithoutClamp(mid.z)
-        }, pointer + 20 + vertexBufferBakedFaceCornerSize*0);
+        }, pointer + 24 + vertexBufferBakedFaceCornerSize*0);
+        // Not pointer + 20, because it can be used by NeoForge's per vertex color
+        // https://github.com/neoforged/NeoForge/pull/3748/changes/2a1d9abc737157dcc0ff1611daec0445e8a338f4#diff-1bf260debd76d42ae6e22ea868423ce95cc18df7f8328ef6bf0d79eb429fde8aR17
+        // and by Indigo
+        // https://github.com/FabricMC/fabric-api/pull/5723/changes#diff-fb1b1d60e9a7beb3841f9ce539126d979584000d901ccd4b4f5c3e1e116adfcaR233
 
         MemoryUtil.memCopy(new byte[] {
             canpipe_normalIntValueWithoutClamp(normal0.x),
             canpipe_normalIntValueWithoutClamp(normal0.y),
             canpipe_normalIntValueWithoutClamp(normal0.z)
-        }, pointer + 20 + vertexBufferBakedFaceCornerSize*1);
+        }, pointer + 24 + vertexBufferBakedFaceCornerSize*1);
 
         MemoryUtil.memCopy(new byte[] {
             canpipe_normalIntValueWithoutClamp(mid.x),
             canpipe_normalIntValueWithoutClamp(mid.y),
             canpipe_normalIntValueWithoutClamp(mid.z)
-        }, pointer + 20 + vertexBufferBakedFaceCornerSize*2);
+        }, pointer + 24 + vertexBufferBakedFaceCornerSize*2);
 
         MemoryUtil.memCopy(new byte[] {
             canpipe_normalIntValueWithoutClamp(normal1.x),
             canpipe_normalIntValueWithoutClamp(normal1.y),
             canpipe_normalIntValueWithoutClamp(normal1.z)
-        }, pointer + 20 + vertexBufferBakedFaceCornerSize*3);
+        }, pointer + 24 + vertexBufferBakedFaceCornerSize*3);
 
         // Tangent
         Pair<Vector3f, Boolean> tangentPair = NormalAndTangent.computeTangent(
@@ -131,7 +135,7 @@ public class SectionBufferBuilderMixin implements SectionBufferBuilderExtended {
                 canpipe_normalIntValueWithoutClamp(tangent.y),
                 canpipe_normalIntValueWithoutClamp(tangent.z),
                 canpipe_normalIntValueWithoutClamp(inverseBitangent ? -1.0F : 1.0F)
-            }, pointer + 24 + vertexBufferBakedFaceCornerSize*i);
+            }, pointer + 28 + vertexBufferBakedFaceCornerSize*i);
         }
     }
 

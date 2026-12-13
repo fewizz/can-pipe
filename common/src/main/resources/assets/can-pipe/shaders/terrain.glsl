@@ -55,17 +55,29 @@ VertexData decodeVertex(usamplerBuffer vertexBuffer, ivec2 vertexBufferOffsets, 
     uvec4 packedVertexData2 = texelFetch(vertexBuffer, bakedQuadBufferIndex + 1);
 
     vec4 bakedPackedData1 = uintBitsToFloat(packedVertexData1);
-    float uv0V = uintBitsToFloat(packedVertexData2.r);
+    float uv0V = uintBitsToFloat(packedVertexData2.x);
 
     vec3 position = unpackPosition(posPacked) + vec3(bakedPackedData1.x, bakedPackedData1.y, bakedPackedData1.z);
-    vec4 color = vec4(unpackUnorm(colorPacked).yzw, 1.0f);
+    vec4 unpackedColor = unpackUnorm(colorPacked);
+
+    // NeoForge:
+    // https://github.com/neoforged/NeoForge/pull/3748/changes/2a1d9abc737157dcc0ff1611daec0445e8a338f4
+    // https://github.com/neoforged/NeoForge/blob/2833c1f3de3470aa1c658c4a464b90314c9ad7bd/src/main/resources/assets/minecraft/shaders/core/terrain.vsh
+    // and Fabric:
+    // https://github.com/FabricMC/fabric-api/pull/5723/changes#diff-e062403cfd955093e8305fa87d8cd53d5fd1aa40af25db4b07b8a2ba59c75df3R85
+    #if defined C_EXTENDED_TERRAIN_VERTEX_COLORS
+        vec4 color = vec4(unpackedColor.yzw, unpackedColor.x) * unpackUnorm(packedVertexData2.y);
+    #else
+        vec4 color = vec4(unpackedColor.yzw, 1.0f);
+    #endif
+
     vec2 UV0 = vec2(bakedPackedData1.w, uv0V);
 
-    vec3 normal = vec3((packedVertexData2.y & 0xFFu), ((packedVertexData2.y >> 8u) & 0xFFu), ((packedVertexData2.y >> 16u) & 0xFFu));
+    vec3 normal = vec3((packedVertexData2.z & 0xFFu), ((packedVertexData2.z >> 8u) & 0xFFu), ((packedVertexData2.z >> 16u) & 0xFFu));
     normal *= 1.0/127.5;
     normal -= 1.0;
 
-    vec4 tangent = vec4((packedVertexData2.z & 0xFFu), ((packedVertexData2.z >> 8u) & 0xFFu), ((packedVertexData2.z >> 16u) & 0xFFu), ((packedVertexData2.z >> 24u) & 0xFFu));
+    vec4 tangent = vec4((packedVertexData2.w & 0xFFu), ((packedVertexData2.w >> 8u) & 0xFFu), ((packedVertexData2.w >> 16u) & 0xFFu), ((packedVertexData2.w >> 24u) & 0xFFu));
     tangent *= 1.0/127.5;
     tangent -= 1.0;
 

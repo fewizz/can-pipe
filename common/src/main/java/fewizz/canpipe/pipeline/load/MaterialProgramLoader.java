@@ -98,6 +98,7 @@ public class MaterialProgramLoader {
         );
 
         var renderPipelineBuilder = RenderPipeline.builder();
+
         {
             renderPipelineBuilder
                 .withLocation(location)
@@ -142,9 +143,9 @@ public class MaterialProgramLoader {
                 renderPipelineBuilder.withBindGroupLayout(BindGroupLayouts.CHUNK_SECTION);
             }
             renderPipelineBuilder.withBindGroupLayout(BindGroupLayouts.TERRAIN_INFO);
-            renderPipelineBuilder.withShaderDefine("PER_FACE_INCREMENT", Integer.parseInt(originalRenderPipeline.getShaderDefines().values().get("PER_FACE_INCREMENT")));
-            renderPipelineBuilder.withShaderDefine("PER_BAKED_FACE_INCREMENT", Integer.parseInt(originalRenderPipeline.getShaderDefines().values().get("PER_BAKED_FACE_INCREMENT")));
-            renderPipelineBuilder.withShaderDefine("PER_BAKED_FACE_VERTEX_INCREMENT", Integer.parseInt(originalRenderPipeline.getShaderDefines().values().get("PER_BAKED_FACE_VERTEX_INCREMENT")));
+            // renderPipelineBuilder.withShaderDefine("PER_FACE_INCREMENT", Integer.parseInt(originalRenderPipeline.getShaderDefines().values().get("PER_FACE_INCREMENT")));
+            // renderPipelineBuilder.withShaderDefine("PER_BAKED_FACE_INCREMENT", Integer.parseInt(originalRenderPipeline.getShaderDefines().values().get("PER_BAKED_FACE_INCREMENT")));
+            // renderPipelineBuilder.withShaderDefine("PER_BAKED_FACE_VERTEX_INCREMENT", Integer.parseInt(originalRenderPipeline.getShaderDefines().values().get("PER_BAKED_FACE_VERTEX_INCREMENT")));
         }
         else {
             renderPipelineBuilder.withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS);
@@ -186,6 +187,20 @@ public class MaterialProgramLoader {
             bindGroupLayoutBuilder.withUniform(sampler, UniformType.COMBINED_IMAGE_SAMPLER);
         }
         renderPipelineBuilder.withBindGroupLayout(bindGroupLayoutBuilder.build());
+
+        originalRenderPipeline.getShaderDefines().values().forEach((k, v) -> {
+            try {
+                Integer value = Integer.valueOf(v);
+                renderPipelineBuilder.withShaderDefine(k, value);
+            }
+            catch (NumberFormatException ex) {
+                Float value = Float.valueOf(v);
+                renderPipelineBuilder.withShaderDefine(k, value);
+            }
+        });
+        originalRenderPipeline.getShaderDefines().flags().forEach(flag -> {
+            renderPipelineBuilder.withShaderDefine(flag);
+        });
 
         Collection<Material> materials;
 
