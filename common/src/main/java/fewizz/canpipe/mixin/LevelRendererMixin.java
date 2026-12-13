@@ -10,6 +10,7 @@ import java.util.stream.Stream;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import org.joml.Matrix4fc;
+import org.joml.Vector4f;
 import org.joml.Vector4fc;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
@@ -18,6 +19,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
@@ -71,6 +73,7 @@ import net.minecraft.client.renderer.oit.OitStage;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.minecraft.client.renderer.state.level.ParticlesRenderState;
+import net.minecraft.client.renderer.state.level.SkyRenderState;
 import net.minecraft.client.renderer.state.level.WeatherRenderState;
 import net.minecraft.client.renderer.state.level.WorldBorderRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlas;
@@ -260,21 +263,53 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
         Optional<Vector4fc> clearColor,
         @Nullable GpuTextureView depthTexture,
         OptionalDouble clearDepth,
-        Operation<RenderPass> operation
+        Operation<RenderPass> operation,
+        @Local(name = "shouldRenderSkyInMainPass") boolean shouldRenderSkyInMainPass
     ) {
         Pipeline p = Pipelines.getCurrent();
+        if (p == null) { return operation.call(commandEncoder, label, layout, colorTexture, clearColor, depthTexture, clearDepth); }
 
-        if (p != null) {
-            final Framebuffer fb = p.shadowFramebufferOr(p.targets.solid());
+        final Vector4fc fogColor = clearColor.get();
 
+        // Rendering the sky
+        if (shouldRenderSkyInMainPass) {
+            final Framebuffer fb = p.shadowFramebufferOr(p.targets.main());
             var descriptor = RenderPassDescriptor.builder(() -> "Main", fb.layout);
-            for (var colorAttachment : fb.colorTextureViews) { descriptor.withAttachment(colorAttachment); }
+            for (var colorAttachment : fb.colorTextureViews) { descriptor.withAttachment(colorAttachment, fogColor); }
             if (fb.getDepthTextureView() != null) { descriptor.withAttachment(fb.getDepthTextureView()); }
 
-            return commandEncoder.createRenderPass(descriptor.build());
+            try (var renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(descriptor.build())) {
+                RenderSystem.bindDefaultUniforms(renderPass);
+                this.skyRenderer.render(this.levelRenderState.skyRenderState, renderPass, (Vector4f) fogColor);
+            }
         }
 
-        return operation.call(commandEncoder, label, layout, colorTexture, clearColor, depthTexture, clearDepth);
+        // This Render pass will be used by try-with resources for solid terrain rendering
+        Framebuffer fb = p.shadowFramebufferOr(p.targets.solid());
+        var descriptor = RenderPassDescriptor.builder(() -> "Solid", fb.layout);
+        for (var colorAttachment : fb.colorTextureViews) { descriptor.withAttachment(colorAttachment); }
+        if (fb.getDepthTextureView() != null) { descriptor.withAttachment(fb.getDepthTextureView()); }
+
+        return commandEncoder.createRenderPass(descriptor.build());
+    }
+
+    @WrapOperation(
+        method = "lambda$addMainPass$0",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/SkyRenderer;render"
+        )
+    )
+    void renderPassForSkyWithoutClassicTransparency(
+        SkyRenderer instance,
+        SkyRenderState state, RenderPass renderPass, Vector4f fogColor,
+        Operation<Void> operation
+    ) {
+        Pipeline p = Pipelines.getCurrent();
+        if (p == null) { operation.call(instance, state, renderPass, fogColor); }
+
+        // Already rendered
+        return;
     }
 
     @WrapOperation(

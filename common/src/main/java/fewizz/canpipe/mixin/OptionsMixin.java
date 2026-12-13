@@ -14,10 +14,7 @@ import net.minecraft.client.renderer.state.OptionsRenderState;
 @Mixin(Options.class)
 public class OptionsMixin {
 
-    @Inject(
-        method = "extractRenderState",
-        at = @At("RETURN")
-    )
+    @Inject(method = "extractRenderState", at = @At("RETURN"))
     void disableImprovedFogAndTransparency(CallbackInfo ci, @Local OptionsRenderState optionsState) {
         if (Pipelines.getCurrent() != null) {
             optionsState.improvedFog = false;
