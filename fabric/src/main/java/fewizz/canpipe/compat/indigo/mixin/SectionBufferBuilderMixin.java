@@ -56,10 +56,11 @@ public class SectionBufferBuilderMixin {
     void onAddQuad(CallbackInfo ci, @Local QuadView quadView, @Local(name = "pointer") long pointer) {
         if (!this.canpipe_extended) { return; }
 
-        MemoryUtil.memPutInt(pointer + 24L, this.canpipe_pendingMaterial != null ? this.canpipe_pendingMaterial.index() : -1);
+        var extraData = ((QuadViewExtended) quadView).canpipe_getExtraData();
+
+        MemoryUtil.memPutInt(pointer + 24L, this.canpipe_pendingMaterial != null ? this.canpipe_pendingMaterial.index() : extraData[1]);
         this.canpipe_pendingMaterial = null;
 
-        var extraData = ((QuadViewExtended) quadView).canpipe_getExtraData();
         int spriteIndex = extraData[0];
         TextureAtlas atlas = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(quadView.atlas().getId());
         TextureAtlasSprite sprite = ((TextureAtlasExtended) atlas).canpipe_getSpriteById(spriteIndex);

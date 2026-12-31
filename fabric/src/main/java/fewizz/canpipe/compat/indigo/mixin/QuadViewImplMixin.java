@@ -19,7 +19,7 @@ import net.fabricmc.fabric.impl.client.indigo.renderer.mesh.EncodingFormat;
 import net.fabricmc.fabric.impl.client.indigo.renderer.mesh.QuadViewImpl;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 
-@Mixin(value = QuadViewImpl.class, remap = false, priority = 1000)
+@Mixin(QuadViewImpl.class)
 public abstract class QuadViewImplMixin implements QuadViewExtended {
 
     @Shadow protected int[] data;

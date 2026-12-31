@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.At.Shift;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(value = AltModelBlockRendererImpl.class)
+@Mixin(AltModelBlockRendererImpl.class)
 public class AltModelBlockRendererImplMixin {
 
     @Shadow @Final private AoCalculator aoCalc;
