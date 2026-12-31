@@ -1,6 +1,7 @@
 {
     "key.category.canpipe.canpipe": "Can-Pipe",
     "canpipe.key.reloadPipelines": "Reload Pipelines",
+    "canpipe.toast.pipeline_application_error.title": "Couldn't apply shader pipeline",
     "canpipe.button.reset": "Reset",
     "canpipe.video_settings.pipeline": "Pipeline",
     "canpipe.video_settings.no_pipelines_found": "No pipelines found.",

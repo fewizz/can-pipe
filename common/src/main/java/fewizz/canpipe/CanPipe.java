@@ -40,6 +40,7 @@ import fewizz.canpipe.pipeline.Pipelines;
 import fewizz.canpipe.renderpearl.GpuTextureViewExtended;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.renderer.feature.ItemFeatureRenderer;
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.resources.Identifier;
@@ -49,6 +50,8 @@ public class CanPipe {
     public static final String MOD_ID = "canpipe";
 
     public static final Logger LOGGER = LoggerFactory.getLogger("can-pipe");
+
+    public static final SystemToast.SystemToastId PIPELINE_LOADING_ERROR_TOAST = new SystemToast.SystemToastId(10000L);
 
     public static final KeyMapping PIPELINES_RELOAD_KEY = new KeyMapping(
         "canpipe.key.reloadPipelines",
@@ -324,7 +327,7 @@ public class CanPipe {
         } catch (IOException e) {
             CanPipe.LOGGER.warn("Couldn't save \""+shaderLocation.toString()+"\" compilation error", e);
         }
-        throw new RuntimeException("Couldn't compile \""+shaderLocation.toString()+"\": "+log);
+        throw new RuntimeException("Couldn't compile shader:\n"+log);  // spv log already includes file path
     }
 
     public static void onUnhandledUniform(Identifier pipelineLocation, String shaderName, SpvModule.Reflection.Descriptor descriptor) {

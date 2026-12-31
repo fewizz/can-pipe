@@ -31,7 +31,10 @@ import fewizz.canpipe.pipeline.load.PipelineLoader;
 import fewizz.canpipe.pipeline.load.RawPipelineLoader;
 import fewizz.canpipe.util.JanksonUtils;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.renderer.SkyRenderer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -236,6 +239,12 @@ final public class Pipelines implements PreparableReloadListener {
     static void onPipelineLoadingError(Identifier id, Throwable e) {
         CanPipe.LOGGER.error("Couldn't load pipeline \""+id+"\"", e);
         Pipelines.loadingError = e;
+
+        SystemToast.add(
+            Minecraft.getInstance().gui.toastManager(), CanPipe.PIPELINE_LOADING_ERROR_TOAST,
+            Component.translatable("canpipe.toast.pipeline_application_error.title"),
+            Component.literal(e.getMessage() != null ? e.getMessage() : e.toString())
+        );
     }
 
     @Override
