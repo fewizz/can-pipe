@@ -404,6 +404,45 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
             }
         }
 
+        {  // Copy depth from solid
+            var commandEncoder = RenderSystem.getDevice().createCommandEncoder();
+            var renderArea = new RenderPass.RenderArea(0, 0, p.targets.main().width, p.targets.main().height);
+
+            if (!CanPipe.textureViewsAreEqual(p.targets.translucentTerrain().getDepthTextureView(), p.targets.solid().getDepthTextureView())) {
+                ((CommandEncoderExtended) commandEncoder).canpipe_copyTextureToTexture(
+                    p.targets.solid().getDepthTexture(), p.targets.translucentTerrain().getDepthTexture(),
+                    0, 0, 0, 0, 0, renderArea.width(), renderArea.height(),
+                    ((GpuTextureViewExtended) p.targets.solid().getDepthTextureView()).canpipe_baseArrayLayer(),
+                    ((GpuTextureViewExtended) p.targets.translucentTerrain().getDepthTextureView()).canpipe_baseArrayLayer()
+                );
+            }
+
+            if (
+                !CanPipe.textureViewsAreEqual(p.targets.translucentItemEntity().getDepthTextureView(), p.targets.solid().getDepthTextureView()) &&
+                !CanPipe.textureViewsAreEqual(p.targets.translucentItemEntity().getDepthTextureView(), p.targets.translucentTerrain().getDepthTextureView())
+            ) {
+                ((CommandEncoderExtended) commandEncoder).canpipe_copyTextureToTexture(
+                    p.targets.solid().getDepthTexture(), p.targets.translucentItemEntity().getDepthTexture(),
+                    0, 0, 0, 0, 0, renderArea.width(), renderArea.height(),
+                    ((GpuTextureViewExtended) p.targets.solid().getDepthTextureView()).canpipe_baseArrayLayer(),
+                    ((GpuTextureViewExtended) p.targets.translucentItemEntity().getDepthTextureView()).canpipe_baseArrayLayer()
+                );
+            }
+
+            if (
+                !CanPipe.textureViewsAreEqual(p.targets.translucentParticles().getDepthTextureView(), p.targets.solid().getDepthTextureView()) &&
+                !CanPipe.textureViewsAreEqual(p.targets.translucentParticles().getDepthTextureView(), p.targets.translucentTerrain().getDepthTextureView()) &&
+                !CanPipe.textureViewsAreEqual(p.targets.translucentParticles().getDepthTextureView(), p.targets.translucentItemEntity().getDepthTextureView())
+            ) {
+                ((CommandEncoderExtended) commandEncoder).canpipe_copyTextureToTexture(
+                    p.targets.solid().getDepthTexture(), p.targets.translucentParticles().getDepthTexture(),
+                    0, 0, 0, 0, 0, renderArea.width(), renderArea.height(),
+                    ((GpuTextureViewExtended) p.targets.solid().getDepthTextureView()).canpipe_baseArrayLayer(),
+                    ((GpuTextureViewExtended) p.targets.translucentParticles().getDepthTextureView()).canpipe_baseArrayLayer()
+                );
+            }
+        }
+
         if (p.fabulousTargets != null) {
             descriptor = RenderPassDescriptor.builder(() -> "Shape Outlines", p.fabulousTargets.translucentItemEntity().layout);
             for (var colorAttachment : p.fabulousTargets.translucentItemEntity().colorTextureViews) { descriptor.withAttachment(colorAttachment); }
@@ -469,47 +508,12 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
 
         if (renderPass != null) throw new RuntimeException("Expected renderPass to be null");
 
+        var commandEncoder = RenderSystem.getDevice().createCommandEncoder();
+
         var fb = p.targets.translucentTerrain();
         var descriptor = RenderPassDescriptor.builder(() -> "Translucent Terrain", fb.layout);
         for (var colorAttachment : fb.colorTextureViews) { descriptor.withAttachment(colorAttachment); }
         if (fb.getDepthTextureView() != null) { descriptor.withAttachment(fb.getDepthTextureView()); }
-
-        var commandEncoder = RenderSystem.getDevice().createCommandEncoder();
-        var renderArea = new RenderPass.RenderArea(0, 0, p.targets.main().width, p.targets.main().height);
-
-        if (!CanPipe.textureViewsAreEqual(p.targets.translucentTerrain().getDepthTextureView(), p.targets.solid().getDepthTextureView())) {
-            ((CommandEncoderExtended) commandEncoder).canpipe_copyTextureToTexture(
-                p.targets.solid().getDepthTexture(), p.targets.translucentTerrain().getDepthTexture(),
-                0, 0, 0, 0, 0, renderArea.width(), renderArea.height(),
-                ((GpuTextureViewExtended) p.targets.solid().getDepthTextureView()).canpipe_baseArrayLayer(),
-                ((GpuTextureViewExtended) p.targets.translucentTerrain().getDepthTextureView()).canpipe_baseArrayLayer()
-            );
-        }
-
-        if (
-            !CanPipe.textureViewsAreEqual(p.targets.translucentItemEntity().getDepthTextureView(), p.targets.solid().getDepthTextureView()) &&
-            !CanPipe.textureViewsAreEqual(p.targets.translucentItemEntity().getDepthTextureView(), p.targets.translucentTerrain().getDepthTextureView())
-        ) {
-            ((CommandEncoderExtended) commandEncoder).canpipe_copyTextureToTexture(
-                p.targets.solid().getDepthTexture(), p.targets.translucentItemEntity().getDepthTexture(),
-                0, 0, 0, 0, 0, renderArea.width(), renderArea.height(),
-                ((GpuTextureViewExtended) p.targets.solid().getDepthTextureView()).canpipe_baseArrayLayer(),
-                ((GpuTextureViewExtended) p.targets.translucentItemEntity().getDepthTextureView()).canpipe_baseArrayLayer()
-            );
-        }
-
-        if (
-            !CanPipe.textureViewsAreEqual(p.targets.translucentParticles().getDepthTextureView(), p.targets.solid().getDepthTextureView()) &&
-            !CanPipe.textureViewsAreEqual(p.targets.translucentParticles().getDepthTextureView(), p.targets.translucentTerrain().getDepthTextureView()) &&
-            !CanPipe.textureViewsAreEqual(p.targets.translucentParticles().getDepthTextureView(), p.targets.translucentItemEntity().getDepthTextureView())
-        ) {
-            ((CommandEncoderExtended) commandEncoder).canpipe_copyTextureToTexture(
-                p.targets.solid().getDepthTexture(), p.targets.translucentParticles().getDepthTexture(),
-                0, 0, 0, 0, 0, renderArea.width(), renderArea.height(),
-                ((GpuTextureViewExtended) p.targets.solid().getDepthTextureView()).canpipe_baseArrayLayer(),
-                ((GpuTextureViewExtended) p.targets.translucentParticles().getDepthTextureView()).canpipe_baseArrayLayer()
-            );
-        }
 
         try (RenderPass newRenderPass = commandEncoder.createRenderPass(descriptor.build())) {
             RenderSystem.bindDefaultUniforms(newRenderPass);
