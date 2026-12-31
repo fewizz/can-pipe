@@ -3,6 +3,8 @@ package fewizz.canpipe.mixininterface;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
+import org.jspecify.annotations.Nullable;
+
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import fewizz.canpipe.material.Material;
@@ -44,5 +46,21 @@ public interface VertexConsumerExtended extends VertexConsumer {
 
     float canpipe_getU(int vertexOffset);
     float canpipe_getV(int vertexOffset);
+
+    public static byte canpipe_getMaterialFlags(@Nullable Material material, boolean glint, boolean entityGlint) {
+        byte materialFlags = (byte) 0;
+
+        materialFlags |= (byte) (glint ? 1 : 0) << 0;
+        materialFlags |= (byte) (entityGlint ? 1 : 0) << 1;
+
+        if (material != null) {
+            materialFlags |= (byte) (material.disableAO() ? 1 : 0) << 2;
+            materialFlags |= (byte) (material.disableDiffuse() ? 1 : 0) << 3;
+            materialFlags |= (byte) (material.disableColorIndex() ? 1 : 0) << 4;
+            materialFlags |= (byte) (material.emissive() ? 1 : 0) << 5;
+        }
+
+        return materialFlags;
+    }
 
 }

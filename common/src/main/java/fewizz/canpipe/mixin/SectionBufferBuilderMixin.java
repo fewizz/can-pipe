@@ -20,10 +20,12 @@ import com.mojang.blaze3d.vertex.SectionBufferBuilder;
 import fewizz.canpipe.material.Material;
 import fewizz.canpipe.mixininterface.SectionBufferBuilderExtended;
 import fewizz.canpipe.mixininterface.TextureAtlasSpriteExtended;
+import fewizz.canpipe.mixininterface.VertexConsumerExtended;
 import fewizz.canpipe.pipeline.Pipelines;
 import fewizz.canpipe.util.NormalAndTangent;
 import net.minecraft.client.model.geom.builders.UVPair;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 
 @Mixin(value = SectionBufferBuilder.class, priority = 1001)
@@ -48,11 +50,8 @@ public class SectionBufferBuilderMixin implements SectionBufferBuilderExtended {
     void onAddQuad(CallbackInfo ci, @Local BakedQuad quad, @Local(name = "pointer") long pointer) {
         if (!this.canpipe_extended) { return; }
 
-        MemoryUtil.memPutInt(pointer + 24L, this.canpipe_pendingMaterial != null ? this.canpipe_pendingMaterial.index() : -1);
+        this.canpipe_setMaterialAndSpriteIndex(canpipe_pendingMaterial, quad.materialInfo() != null ? quad.materialInfo().sprite() : null, pointer);
         this.canpipe_pendingMaterial = null;
-
-        var sprite = quad.materialInfo() != null ? quad.materialInfo().sprite() : null;
-        MemoryUtil.memPutInt(pointer + 28L, sprite != null ? ((TextureAtlasSpriteExtended) sprite).canpipe_getIndex() : -1);
     }
 
     @Inject(
@@ -137,6 +136,14 @@ public class SectionBufferBuilderMixin implements SectionBufferBuilderExtended {
                 canpipe_normalIntValueWithoutClamp(inverseBitangent ? -1.0F : 1.0F)
             }, pointer + 28 + vertexBufferBakedFaceCornerSize*i);
         }
+    }
+
+    @Unique
+    private void canpipe_setMaterialAndSpriteIndex(Material material, TextureAtlasSprite sprite, long pointer) {
+        int materialIndex = material != null ? material.index() : -1;
+        int materialIndexAndFlags = (materialIndex << 8) | VertexConsumerExtended.canpipe_getMaterialFlags(material, false, false);
+        MemoryUtil.memPutInt(pointer + 24L, materialIndexAndFlags);
+        MemoryUtil.memPutInt(pointer + 28L, sprite != null ? ((TextureAtlasSpriteExtended) sprite).canpipe_getIndex() : -1);
     }
 
     @Unique

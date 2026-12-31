@@ -21,8 +21,8 @@ import com.mojang.blaze3d.vertex.SectionBufferBuilder;
 
 import fewizz.canpipe.compat.indigo.QuadViewExtended;
 import fewizz.canpipe.material.Material;
+import fewizz.canpipe.material.Materials;
 import fewizz.canpipe.mixininterface.TextureAtlasExtended;
-import fewizz.canpipe.mixininterface.TextureAtlasSpriteExtended;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
@@ -47,6 +47,8 @@ public class SectionBufferBuilderMixin {
         long pointer, int vertexBufferBakedFaceCornerSize
     ) {}
 
+    @Shadow private void canpipe_setMaterialAndSpriteIndex(Material material, TextureAtlasSprite sprite, long pointer) {}
+
     @Shadow private static Vector2f canpipe_unpackUV(long uv) { return null; }
 
     @Inject(
@@ -58,14 +60,21 @@ public class SectionBufferBuilderMixin {
 
         var extraData = ((QuadViewExtended) quadView).canpipe_getExtraData();
 
-        MemoryUtil.memPutInt(pointer + 24L, this.canpipe_pendingMaterial != null ? this.canpipe_pendingMaterial.index() : extraData[1]);
-        this.canpipe_pendingMaterial = null;
+        Material material = null;
+        if (this.canpipe_pendingMaterial != null) {
+            material = this.canpipe_pendingMaterial;
+            this.canpipe_pendingMaterial = null;
+        }
+        else if (extraData[1] != -1) {
+            int materialIndex = extraData[1];
+            material = Materials.get((short) materialIndex);
+        }
 
         int spriteIndex = extraData[0];
         TextureAtlas atlas = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(quadView.atlas().getId());
         TextureAtlasSprite sprite = ((TextureAtlasExtended) atlas).canpipe_getSpriteById(spriteIndex);
 
-        MemoryUtil.memPutInt(pointer + 28L, sprite != null ? ((TextureAtlasSpriteExtended) sprite).canpipe_getIndex() : -1);
+        this.canpipe_setMaterialAndSpriteIndex(material, sprite, pointer);
     }
 
     @Inject(

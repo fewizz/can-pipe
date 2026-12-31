@@ -273,17 +273,7 @@ public abstract class BufferBuilderMixin implements VertexConsumerExtended {
                 }
             }
 
-            byte materialFlags = (byte) 0;
-
-            materialFlags |= (byte) (this.canpipe_glint ? 1 : 0) << 0;
-            materialFlags |= (byte) (this.canpipe_entityGlint ? 1 : 0) << 1;
-
-            if (material != null) {
-                materialFlags |= (byte) (material.disableAO() ? 1 : 0) << 2;
-                materialFlags |= (byte) (material.disableDiffuse() ? 1 : 0) << 3;
-                materialFlags |= (byte) (material.disableColorIndex() ? 1 : 0) << 4;
-                materialFlags |= (byte) (material.emissive() ? 1 : 0) << 5;
-            }
+            byte materialFlags = VertexConsumerExtended.canpipe_getMaterialFlags(material, this.canpipe_glint, this.canpipe_entityGlint);
 
             for (int i = offsetToFirstVertex; i <= 0; ++i) {
                 MemoryUtil.memPutShort(materialIndexPtr+i*this.vertexSize, this.canpipe_pendingMaterialIndex);

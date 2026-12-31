@@ -10,7 +10,7 @@ struct VertexData {
     float canpipe_ao;
     vec3 canpipe_normal;
     vec4 canpipe_tangent;
-    int canpipe_materialIndex;
+    int canpipe_materialIndexAndFlags;
     int canpipe_spriteIndex;
 };
 

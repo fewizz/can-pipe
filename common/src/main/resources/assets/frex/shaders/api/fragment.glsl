@@ -4,7 +4,7 @@
 
     in vec4 frx_vertex;
 
-    #if defined CANPIPE_HAS_TEXTURE_POS || defined CANPIPE_TERRAIN
+    #if defined CANPIPE_HAS_TEXTURE_POS
         in vec2 frx_texcoord;
         flat in vec4 canpipe_spriteExtents;
     #else
@@ -20,7 +20,7 @@
 
     flat in int canpipe_spriteIndex;
 
-    #if defined CANPIPE_HAS_MATERIAL_INDEX || defined CANPIPE_TERRAIN
+    #if defined CANPIPE_HAS_MATERIAL_INDEX
         flat in int canpipe_materialIndex;
     #endif
 

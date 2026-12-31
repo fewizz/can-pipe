@@ -20,7 +20,7 @@
 
     flat out int canpipe_spriteIndex;
 
-    #if defined CANPIPE_HAS_MATERIAL_INDEX || defined CANPIPE_TERRAIN
+    #if defined CANPIPE_HAS_MATERIAL_INDEX
         flat out int canpipe_materialIndex;
     #endif
 
