@@ -290,14 +290,13 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
             ")V"
         )
     )
-    void deferTranslucentTerrainRendering(
+    void deferClassicTransparency(
         LevelRenderer instance, ChunkSectionsToRender chunkSectionsToRender, FeatureRenderDispatcher.PreparedFrame featureFrame, RenderPass renderPass,
         Operation<Void> operation
     ) {
         Pipeline p = Pipelines.getCurrent();
-        if (p != null) return;
-
-        operation.call(instance, chunkSectionsToRender, featureFrame, renderPass);
+        if (p == null) operation.call(instance, chunkSectionsToRender, featureFrame, renderPass);
+        return; // Below
     }
 
     @Inject(
@@ -309,7 +308,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
             ")V"
         )
     )
-    void renderTranslucentTerrain(
+    void executeDeferredClassicTransparency(
         CallbackInfo ci,
         @Local ChunkSectionsToRender chunkSectionsToRender,
         @Local FeatureRenderDispatcher.PreparedFrame featureFrame
@@ -317,8 +316,61 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
         Pipeline p = Pipelines.getCurrent();
         if (p == null) return;
 
+        this.executeClassicTransparency(chunkSectionsToRender, featureFrame, null /* no renderpass, see mixins below */);
+    }
+
+    @WrapOperation(
+        method = "executeClassicTransparency",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;executeTranslucent(Lcom/mojang/renderpearl/api/commands/RenderPass;)V")
+    )
+    void createRenderPassForTranslucentFeatures(
+        FeatureRenderDispatcher.PreparedFrame instance, RenderPass renderPass, Operation<Void> operation
+    ) {
+        Pipeline p = Pipelines.getCurrent();
+        if (p == null) {
+            operation.call(instance, renderPass);
+            return;
+        }
+
+        if (renderPass != null) throw new RuntimeException("Expected renderPass to be null");
+
+        var pfa = (FeatureRenderDispatcherPreparedFrameAccessor) instance;
+
+        FeatureFrameContext context = Objects.requireNonNull(pfa.canpipe_getContext());
+        SubmitNodeStorage submitNodeStorage = Objects.requireNonNull(pfa.canpipe_getSubmitNodeStorage());
+
+        RenderPassDescriptor.Builder descriptor;
+
+        descriptor = RenderPassDescriptor.builder(() -> "Translucent Features");
+        for (var colorAttachment : p.targets.solid().colorTextureViews) { descriptor.withColorAttachment(colorAttachment); }
+        descriptor.withDepthAttachment(p.targets.solid().getDepthTextureView());
+        descriptor.withRenderArea(new RenderPass.RenderArea(0, 0, p.targets.solid().width, p.targets.solid().height));
+
         var renderArea = new RenderPass.RenderArea(0, 0, p.targets.main().width, p.targets.main().height);
         var commandEncoder = RenderSystem.getDevice().createCommandEncoder();
+
+        try (RenderPass solidRenderPass = commandEncoder.createRenderPass(descriptor.build())) {
+            RenderSystem.bindDefaultUniforms(solidRenderPass);
+
+            for (SubmitNodeCollection collection : submitNodeStorage.getSubmitsPerOrder().values()) {
+                ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.shadows, context, solidRenderPass);
+                ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.translucentModels, context, solidRenderPass);
+                ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.nameTags, context, solidRenderPass);
+                ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.texts, context, solidRenderPass);
+                ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.translucentCustomGeometry, context, solidRenderPass);
+            }
+            if (p.fabulousTargets == null) {  // see below
+                for (SubmitNodeCollection collection : submitNodeStorage.getSubmitsPerOrder().values()) {
+                    ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.shapeOutlines, context, solidRenderPass);
+                    ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.translucentGizmos, context, solidRenderPass);
+                }
+            }
+            for (SubmitNodeCollection collection : submitNodeStorage.getSubmitsPerOrder().values()) {
+                // ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.translucentBlocksAndItems, context, solidRenderPass);  // see below
+                ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.breakingOverlay, context, solidRenderPass);
+                // ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.waterMask, context, solidRenderPass);  // see below
+            }
+        }
 
         if (!CanPipe.textureViewsAreEqual(p.targets.translucentTerrain().getDepthTextureView(), p.targets.solid().getDepthTextureView())) {
             ((CommandEncoderExtended) commandEncoder).canpipe_copyTextureToTexture(
@@ -354,66 +406,13 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
             );
         }
 
-        this.executeClassicTransparency(chunkSectionsToRender, featureFrame, null /* no renderpass, see mixins below */);
-    }
-
-    @WrapOperation(
-        method = "executeClassicTransparency",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;executeTranslucent(Lcom/mojang/renderpearl/api/commands/RenderPass;)V")
-    )
-    void createRenderPassForTranslucentFeatures(
-        FeatureRenderDispatcher.PreparedFrame instance, RenderPass renderPass, Operation<Void> operation
-    ) {
-        Pipeline p = Pipelines.getCurrent();
-        if (p == null) {
-            operation.call(instance, renderPass);
-            return;
-        }
-
-        if (renderPass != null) throw new RuntimeException("Expected renderPass to be null");
-
-        var pfa = (FeatureRenderDispatcherPreparedFrameAccessor) instance;
-
-        FeatureFrameContext context = Objects.requireNonNull(pfa.canpipe_getContext());
-        SubmitNodeStorage submitNodeStorage = Objects.requireNonNull(pfa.canpipe_getSubmitNodeStorage());
-
-        RenderPassDescriptor.Builder descriptor;
-
-        descriptor = RenderPassDescriptor.builder(() -> "Translucent Features");
-        for (var colorAttachment : p.targets.solid().colorTextureViews) { descriptor.withColorAttachment(colorAttachment); }
-        descriptor.withDepthAttachment(p.targets.solid().getDepthTextureView());
-        descriptor.withRenderArea(new RenderPass.RenderArea(0, 0, p.targets.solid().width, p.targets.solid().height));
-
-        try (RenderPass solidRenderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(descriptor.build())) {
-            RenderSystem.bindDefaultUniforms(solidRenderPass);
-
-            for (SubmitNodeCollection collection : submitNodeStorage.getSubmitsPerOrder().values()) {
-                ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.shadows, context, solidRenderPass);
-                ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.translucentModels, context, solidRenderPass);
-                ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.nameTags, context, solidRenderPass);
-                ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.texts, context, solidRenderPass);
-                ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.translucentCustomGeometry, context, solidRenderPass);
-            }
-            if (p.fabulousTargets == null) {  // see below
-                for (SubmitNodeCollection collection : submitNodeStorage.getSubmitsPerOrder().values()) {
-                    ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.shapeOutlines, context, solidRenderPass);
-                    ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.translucentGizmos, context, solidRenderPass);
-                }
-            }
-            for (SubmitNodeCollection collection : submitNodeStorage.getSubmitsPerOrder().values()) {
-                // ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.translucentBlocksAndItems, context, solidRenderPass);  // see below
-                ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.breakingOverlay, context, solidRenderPass);
-                // ((FeatureRenderDispatcherPreparedFrameAccessor) instance).canpipe_invokeExecutePhase(collection.waterMask, context, solidRenderPass);  // see below
-            }
-        }
-
         if (p.fabulousTargets != null) {
             descriptor = RenderPassDescriptor.builder(() -> "Shape Outlines");
             for (var colorAttachment : p.fabulousTargets.translucentItemEntity().colorTextureViews) { descriptor.withColorAttachment(colorAttachment); }
             descriptor.withDepthAttachment(p.fabulousTargets.translucentItemEntity().getDepthTextureView());
             descriptor.withRenderArea(new RenderPass.RenderArea(0, 0, p.fabulousTargets.translucentItemEntity().width, p.fabulousTargets.translucentItemEntity().height));
 
-            try (RenderPass outlinesRenderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(descriptor.build())) {
+            try (RenderPass outlinesRenderPass = commandEncoder.createRenderPass(descriptor.build())) {
                 RenderSystem.bindDefaultUniforms(outlinesRenderPass);
                 for (SubmitNodeCollection collection : submitNodeStorage.getSubmitsPerOrder().values()) {
                     pfa.canpipe_invokeExecutePhase(collection.shapeOutlines, context, outlinesRenderPass);
@@ -427,7 +426,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
         descriptor.withDepthAttachment(p.targets.translucentItemEntity().getDepthTextureView());
         descriptor.withRenderArea(new RenderPass.RenderArea(0, 0, p.targets.translucentItemEntity().width, p.targets.translucentItemEntity().height));
 
-        try (RenderPass itemEntityRenderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(descriptor.build())) {
+        try (RenderPass itemEntityRenderPass = commandEncoder.createRenderPass(descriptor.build())) {
             RenderSystem.bindDefaultUniforms(itemEntityRenderPass);
             for (SubmitNodeCollection collection : submitNodeStorage.getSubmitsPerOrder().values()) {
                 pfa.canpipe_invokeExecutePhase(collection.translucentBlocksAndItems, context, itemEntityRenderPass);
@@ -440,7 +439,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
         descriptor.withRenderArea(new RenderPass.RenderArea(0, 0, p.targets.translucentTerrain().width, p.targets.translucentTerrain().height));
 
         if (instance.hasAnyWaterMask()) {
-            try (RenderPass translucentTerrainRenderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(descriptor.build())) {
+            try (RenderPass translucentTerrainRenderPass = commandEncoder.createRenderPass(descriptor.build())) {
                 RenderSystem.bindDefaultUniforms(translucentTerrainRenderPass);
                 for (SubmitNodeCollection collection : submitNodeStorage.getSubmitsPerOrder().values()) {
                     pfa.canpipe_invokeExecutePhase(collection.waterMask, context, translucentTerrainRenderPass);
