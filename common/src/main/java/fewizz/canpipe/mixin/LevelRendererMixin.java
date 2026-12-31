@@ -19,7 +19,6 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
@@ -325,7 +324,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
             ")V"
         )
     )
-    void deferTranslucentTerrainRendering(
+    void deferClassicTransparency(
         LevelRenderer instance,
         ChunkSectionsToRender chunkSectionsToRender,
         ChunkSectionsToRender.ImprovedFogTextures improvedFogTextures,
@@ -335,9 +334,8 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
         Operation<Void> operation
     ) {
         Pipeline p = Pipelines.getCurrent();
-        if (p != null) return;
-
-        operation.call(instance, chunkSectionsToRender, improvedFogTextures, featureFrame, renderPass, hasWaterMask);
+        if (p == null) operation.call(instance, chunkSectionsToRender, improvedFogTextures, featureFrame, renderPass, hasWaterMask);
+        return; // Below
     }
 
     @Inject(
@@ -349,7 +347,7 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
             ")V"
         )
     )
-    void renderTranslucentTerrain(
+    void executeDeferredClassicTransparency(
         CallbackInfo ci,
         @Local ChunkSectionsToRender chunkSectionsToRender,
         @Local FeatureRenderDispatcher.PreparedFrame featureFrame,
@@ -357,44 +355,6 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
     ) {
         Pipeline p = Pipelines.getCurrent();
         if (p == null) return;
-
-        var commandEncoder = RenderSystem.getDevice().createCommandEncoder();
-        var renderArea = new RenderPass.RenderArea(0, 0, p.targets.main().width, p.targets.main().height);
-
-        if (!CanPipe.textureViewsAreEqual(p.targets.translucentTerrain().getDepthTextureView(), p.targets.solid().getDepthTextureView())) {
-            ((CommandEncoderExtended) commandEncoder).canpipe_copyTextureToTexture(
-                p.targets.solid().getDepthTexture(), p.targets.translucentTerrain().getDepthTexture(),
-                0, 0, 0, 0, 0, renderArea.width(), renderArea.height(),
-                ((GpuTextureViewExtended) p.targets.solid().getDepthTextureView()).canpipe_baseArrayLayer(),
-                ((GpuTextureViewExtended) p.targets.translucentTerrain().getDepthTextureView()).canpipe_baseArrayLayer()
-            );
-        }
-
-        if (
-            !CanPipe.textureViewsAreEqual(p.targets.translucentItemEntity().getDepthTextureView(), p.targets.solid().getDepthTextureView()) &&
-            !CanPipe.textureViewsAreEqual(p.targets.translucentItemEntity().getDepthTextureView(), p.targets.translucentTerrain().getDepthTextureView())
-        ) {
-            ((CommandEncoderExtended) commandEncoder).canpipe_copyTextureToTexture(
-                p.targets.solid().getDepthTexture(), p.targets.translucentItemEntity().getDepthTexture(),
-                0, 0, 0, 0, 0, renderArea.width(), renderArea.height(),
-                ((GpuTextureViewExtended) p.targets.solid().getDepthTextureView()).canpipe_baseArrayLayer(),
-                ((GpuTextureViewExtended) p.targets.translucentItemEntity().getDepthTextureView()).canpipe_baseArrayLayer()
-            );
-        }
-
-        if (
-            !CanPipe.textureViewsAreEqual(p.targets.translucentParticles().getDepthTextureView(), p.targets.solid().getDepthTextureView()) &&
-            !CanPipe.textureViewsAreEqual(p.targets.translucentParticles().getDepthTextureView(), p.targets.translucentTerrain().getDepthTextureView()) &&
-            !CanPipe.textureViewsAreEqual(p.targets.translucentParticles().getDepthTextureView(), p.targets.translucentItemEntity().getDepthTextureView())
-        ) {
-            ((CommandEncoderExtended) commandEncoder).canpipe_copyTextureToTexture(
-                p.targets.solid().getDepthTexture(), p.targets.translucentParticles().getDepthTexture(),
-                0, 0, 0, 0, 0, renderArea.width(), renderArea.height(),
-                ((GpuTextureViewExtended) p.targets.solid().getDepthTextureView()).canpipe_baseArrayLayer(),
-                ((GpuTextureViewExtended) p.targets.translucentParticles().getDepthTextureView()).canpipe_baseArrayLayer()
-            );
-        }
-
         this.executeClassicTransparency(chunkSectionsToRender, improvedFogTextures, featureFrame, null /* no renderpass, see mixins below */, featureFrame.hasAnyWaterMask());
     }
 
@@ -514,7 +474,44 @@ public abstract class LevelRendererMixin implements LevelRendererExtended {
         for (var colorAttachment : fb.colorTextureViews) { descriptor.withAttachment(colorAttachment); }
         if (fb.getDepthTextureView() != null) { descriptor.withAttachment(fb.getDepthTextureView()); }
 
-        try (RenderPass newRenderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(descriptor.build())) {
+        var commandEncoder = RenderSystem.getDevice().createCommandEncoder();
+        var renderArea = new RenderPass.RenderArea(0, 0, p.targets.main().width, p.targets.main().height);
+
+        if (!CanPipe.textureViewsAreEqual(p.targets.translucentTerrain().getDepthTextureView(), p.targets.solid().getDepthTextureView())) {
+            ((CommandEncoderExtended) commandEncoder).canpipe_copyTextureToTexture(
+                p.targets.solid().getDepthTexture(), p.targets.translucentTerrain().getDepthTexture(),
+                0, 0, 0, 0, 0, renderArea.width(), renderArea.height(),
+                ((GpuTextureViewExtended) p.targets.solid().getDepthTextureView()).canpipe_baseArrayLayer(),
+                ((GpuTextureViewExtended) p.targets.translucentTerrain().getDepthTextureView()).canpipe_baseArrayLayer()
+            );
+        }
+
+        if (
+            !CanPipe.textureViewsAreEqual(p.targets.translucentItemEntity().getDepthTextureView(), p.targets.solid().getDepthTextureView()) &&
+            !CanPipe.textureViewsAreEqual(p.targets.translucentItemEntity().getDepthTextureView(), p.targets.translucentTerrain().getDepthTextureView())
+        ) {
+            ((CommandEncoderExtended) commandEncoder).canpipe_copyTextureToTexture(
+                p.targets.solid().getDepthTexture(), p.targets.translucentItemEntity().getDepthTexture(),
+                0, 0, 0, 0, 0, renderArea.width(), renderArea.height(),
+                ((GpuTextureViewExtended) p.targets.solid().getDepthTextureView()).canpipe_baseArrayLayer(),
+                ((GpuTextureViewExtended) p.targets.translucentItemEntity().getDepthTextureView()).canpipe_baseArrayLayer()
+            );
+        }
+
+        if (
+            !CanPipe.textureViewsAreEqual(p.targets.translucentParticles().getDepthTextureView(), p.targets.solid().getDepthTextureView()) &&
+            !CanPipe.textureViewsAreEqual(p.targets.translucentParticles().getDepthTextureView(), p.targets.translucentTerrain().getDepthTextureView()) &&
+            !CanPipe.textureViewsAreEqual(p.targets.translucentParticles().getDepthTextureView(), p.targets.translucentItemEntity().getDepthTextureView())
+        ) {
+            ((CommandEncoderExtended) commandEncoder).canpipe_copyTextureToTexture(
+                p.targets.solid().getDepthTexture(), p.targets.translucentParticles().getDepthTexture(),
+                0, 0, 0, 0, 0, renderArea.width(), renderArea.height(),
+                ((GpuTextureViewExtended) p.targets.solid().getDepthTextureView()).canpipe_baseArrayLayer(),
+                ((GpuTextureViewExtended) p.targets.translucentParticles().getDepthTextureView()).canpipe_baseArrayLayer()
+            );
+        }
+
+        try (RenderPass newRenderPass = commandEncoder.createRenderPass(descriptor.build())) {
             RenderSystem.bindDefaultUniforms(newRenderPass);
             operation.call(instance, group, newRenderPass, sampler, blockAtlas, improvedFogTextures, wireframe, hasWaterMask);
         }
