@@ -15,6 +15,7 @@
         "CameraMixin",
         "ChunkSectionsToRenderIndirectMixin",
         "ChunkSectionsToRenderSeparateMixin",
+        "ClientLevelMixin",
         "CuboidItemModelWrapperMixin",
         "EntityRenderDispatcherMixin",
         "EquipmentLayerRendererMixin",
